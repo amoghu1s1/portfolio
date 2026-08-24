@@ -1,0 +1,29 @@
+---
+import Base from "../../layouts/Base.astro";
+import Nav from "../../components/Nav.astro";
+import ShellHead from "../../components/ShellHead.astro";
+import { getCollection, render } from "astro:content";
+
+const logs = (await getCollection("logs")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const rendered = [];
+for (const l of logs) {
+  const { Content } = await render(l);
+  rendered.push({ entry: l, Content });
+}
+function fmt(d: Date) { return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }); }
+---
+<Base title="logs :  amoghu1s1">
+  <Nav />
+  <div class="page-head">
+    <h1>logs</h1>
+    
+  </div>
+  <ShellHead cmd="tail -f logs/" />
+  {rendered.map(({ entry, Content }) => (
+    <article class="prose" style="margin-top:2.4rem">
+      <h2 style="margin-top:0">{entry.data.title}</h2>
+      <p class="tag-row"><time datetime={entry.data.date.toISOString()}>{fmt(entry.data.date)}</time></p>
+      <Content />
+    </article>
+  ))}
+</Base>

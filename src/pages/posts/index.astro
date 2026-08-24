@@ -1,0 +1,30 @@
+---
+import Base from "../../layouts/Base.astro";
+import Nav from "../../components/Nav.astro";
+import ShellHead from "../../components/ShellHead.astro";
+import { getCollection } from "astro:content";
+
+const posts = (await getCollection("posts"))
+  .filter((p) => (import.meta.env.PROD ? !p.data.draft : true))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+function fmt(d: Date) {
+  return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+}
+---
+<Base title="posts :  amoghu1s1">
+  <Nav />
+  <div class="page-head">
+    <h1>posts</h1>
+    
+  </div>
+  <ShellHead cmd="ls posts/" />
+  <ul class="feed">
+    {posts.map((p) => (
+      <li><div class="row">
+        <span class="when">{fmt(p.data.date)}</span>
+        <a class="what" href={`/posts/${p.id}/`}>{p.data.title}</a>
+        {p.data.tags.length > 0 && <span class="tags">[{p.data.tags.join(", ")}]</span>}
+      </div></li>
+    ))}
+  </ul>
+</Base>

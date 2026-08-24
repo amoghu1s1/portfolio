@@ -1,0 +1,26 @@
+---
+import Base from "./Base.astro";
+import Nav from "../components/Nav.astro";
+import type { CollectionEntry } from "astro:content";
+
+interface Props { entry: CollectionEntry<"posts">; readingTime: string; }
+const { entry, readingTime } = Astro.props;
+const { title, date, tags, description } = entry.data;
+---
+<Base title={`${title} · amoghu1s1`} description={description ?? undefined}>
+  <Nav />
+  <a class="backlink" href="/posts/">&larr; all posts</a>
+  <article class="prose">
+    <h1>{title}</h1>
+    <p class="tag-row">
+      <time datetime={date.toISOString()}>{date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</time>
+      &nbsp;&middot; {readingTime}
+      {tags.length > 0 && (
+        <> &middot; {tags.map((t, i) => (
+          <span key={t}><a class="tag" href={`/tags/${t}/`}>#{t}</a>{i < tags.length - 1 ? " " : ""}</span>
+        ))}</>
+      )}
+    </p>
+    <slot />
+  </article>
+</Base>

@@ -1,0 +1,92 @@
+{
+  "fetched_at": "2026-08-24T08:59:41.053Z",
+  "user": {
+    "login": "amoghu1s1",
+    "name": "Amogh Upasani",
+    "html_url": "https://github.com/amoghu1s1",
+    "public_repos": 7,
+    "followers": 0,
+    "created_at": "2022-06-04T12:20:20Z",
+    "avatar": "https://avatars.githubusercontent.com/u/106871374?v=4"
+  },
+  "repos": [
+    {
+      "name": "til",
+      "full_name": "amoghu1s1/til",
+      "description": null,
+      "html_url": "https://github.com/amoghu1s1/til",
+      "language": null,
+      "stars": 0,
+      "forks": 0,
+      "archived": false,
+      "fork": false,
+      "pushed_at": "2026-08-19T07:54:51Z",
+      "created_at": "2026-08-19T07:54:50Z"
+    },
+    {
+      "name": "go-webserver",
+      "full_name": "amoghu1s1/go-webserver",
+      "description": null,
+      "html_url": "https://github.com/amoghu1s1/go-webserver",
+      "language": "Go",
+      "stars": 1,
+      "forks": 0,
+      "archived": false,
+      "fork": false,
+      "pushed_at": "2026-07-01T16:22:18Z",
+      "created_at": "2026-07-01T15:59:16Z"
+    },
+    {
+      "name": "whisper-windows-transcriber",
+      "full_name": "amoghu1s1/whisper-windows-transcriber",
+      "description": "Zero-config, drag-and-drop local GPU transcription (whisper.cpp) for Windows. No Python or PyTorch required.",
+      "html_url": "https://github.com/amoghu1s1/whisper-windows-transcriber",
+      "language": "Batchfile",
+      "stars": 1,
+      "forks": 0,
+      "archived": false,
+      "fork": false,
+      "pushed_at": "2026-06-02T10:19:35Z",
+      "created_at": "2026-05-31T14:55:03Z"
+    },
+    {
+      "name": "Amogh5566",
+      "full_name": "amoghu1s1/Amogh5566",
+      "description": null,
+      "html_url": "https://github.com/amoghu1s1/Amogh5566",
+      "language": null,
+      "stars": 0,
+      "forks": 0,
+      "archived": false,
+      "fork": false,
+      "pushed_at": "2026-05-31T14:28:40Z",
+      "created_at": "2026-03-24T10:09:19Z"
+    },
+    {
+      "name": "JavaCalculater",
+      "full_name": "amoghu1s1/JavaCalculater",
+      "description": "Java Calculater",
+      "html_url": "https://github.com/amoghu1s1/JavaCalculater",
+      "language": "Java",
+      "stars": 0,
+      "forks": 0,
+      "archived": false,
+      "fork": false,
+      "pushed_at": "2022-10-22T04:27:32Z",
+      "created_at": "2022-10-22T04:25:57Z"
+    },
+    {
+      "name": "Java-Calculater",
+      "full_name": "amoghu1s1/Java-Calculater",
+      "description": "A CMD-based calculater in Java. ",
+      "html_url": "https://github.com/amoghu1s1/Java-Calculater",
+      "language": null,
+      "stars": 0,
+      "forks": 0,
+      "archived": false,
+      "fork": false,
+      "pushed_at": "2022-10-22T04:17:58Z",
+      "created_at": "2022-10-22T04:17:58Z"
+    }
+  ]
+}

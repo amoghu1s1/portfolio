@@ -1,0 +1,74 @@
+---
+import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+import AsciiAmogh from "../components/AsciiAmogh.astro";
+import ShellHead from "../components/ShellHead.astro";
+import { getCollection } from "astro:content";
+import gh from "../data/github.json";
+
+const posts = (await getCollection("posts")).filter((p) => import.meta.env.PROD ? !p.data.draft : true)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const logs = (await getCollection("logs")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const repos = gh.repos.filter((r) => r.name === "whisper-windows-transcriber");
+
+function fmt(d: string) {
+  return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "short" });
+}
+---
+<Base>
+  <Nav />
+  <div class="hero-block">
+    <AsciiAmogh />
+    <div class="hero-line">
+      <span class="hl">hey. i'm amogh</span> : a student from india. i build software, tinker with linux and ai, study interesting stuff and write things down when they work.
+    </div>
+  </div>
+
+  {posts.length > 0 && (
+    <section>
+      <ShellHead cmd="ls posts/" />
+      <ul class="feed">
+        {posts.map((p) => (
+          <li><div class="row">
+            <span class="when">{fmt(p.data.date.toISOString())}</span>
+            <a class="what" href={`/posts/${p.id}/`}>{p.data.title}</a>
+            {p.data.tags.length > 0 && <span class="tags">[{p.data.tags.join(", ")}]</span>}
+          </div></li>
+        ))}
+      </ul>
+      <p class="more-soon"><a href="/posts/">all posts &rarr;</a></p>
+    </section>
+  )}
+
+  <section class="section-gap">
+    <ShellHead cmd="ls projects/" />
+    <ul class="feed">
+      {repos.map((r) => (
+        <li><div class="row">
+          <span class="badge wip">wip</span>
+          <a class="what" href={r.html_url} target="_blank" rel="noopener">{r.name}</a>
+          <span class="meta">{r.language ?? ": "} &middot; {fmt(r.pushed_at)}</span>
+          {r.description && <span class="desc">{r.description}</span>}
+        </div></li>
+      ))}
+    </ul>
+    <p class="more-soon">more soon&#8482; &middot; <a href="/projects/">all projects &rarr;</a></p>
+  </section>
+
+  {logs.length > 0 && (
+    <section class="section-gap">
+      <ShellHead cmd="tail logs/" />
+      <ul class="feed">
+        {logs.slice(0, 3).map((l) => (
+          <li><div class="row">
+            <span class="when">{fmt(l.data.date.toISOString())}</span>
+            <a class="what" href="/logs/">{l.data.title}</a>
+          </div></li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <p class="stats-line"><a href={gh.user.html_url} target="_blank" rel="noopener">{gh.user.html_url.replace("https://", "")}</a></p>
+</Base>

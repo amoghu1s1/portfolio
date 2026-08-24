@@ -1,0 +1,55 @@
+---
+import Base from "../../layouts/Base.astro";
+import Nav from "../../components/Nav.astro";
+import ShellHead from "../../components/ShellHead.astro";
+import { getCollection } from "astro:content";
+import gh from "../../data/github.json";
+
+const manual = (await getCollection("projects")).sort((a, b) => a.data.name.localeCompare(b.data.name));
+const repos = [...gh.repos].sort((a, b) => new Date(b.pushed_at).valueOf() - new Date(a.pushed_at).valueOf());
+
+const statusMap: Record<string, string> = {
+  "go-webserver": "wip",
+  "whisper-windows-transcriber": "wip",
+  "til": "log",
+  "Amogh5566": "wip",
+  "JavaCalculater": "old",
+  "Java-Calculater": "old",
+};
+function statusOf(repo: any): string {
+  if (statusMap[repo.name]) return statusMap[repo.name];
+  const recent = Date.now() - new Date(repo.pushed_at).valueOf() < 1000 * 60 * 60 * 24 * 180;
+  return recent ? "wip" : "old";
+}
+function fmt(d: string) {
+  return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "short" });
+}
+---
+<Base title="projects :  amoghu1s1">
+  <Nav />
+  <div class="page-head">
+    <h1>projects</h1>
+    <p class="sub">real things from my github.</p>
+  </div>
+
+  <ShellHead cmd="ls -la ./projects" />
+  <ul class="feed">
+    {manual.map((p) => (
+      <li><div class="row">
+        <span class:list={["badge", p.data.status ?? "wip"]}>{p.data.status ?? "wip"}</span>
+        <a class="what" href={p.data.repo ?? `/projects/`} target="_blank" rel="noopener">{p.data.name}</a>
+        <span class="tags">[{p.data.tags.join(", ")}]</span>
+        {p.data.description && <span class="desc">{p.data.description}</span>}
+      </div></li>
+    ))}
+    {repos.map((r) => (
+      <li><div class="row">
+        <span class:list={["badge", statusOf(r)]}>{statusOf(r)}</span>
+        <a class="what" href={r.html_url} target="_blank" rel="noopener">{r.name}</a>
+        <span class="meta">{r.language ?? ": "} &middot; updated {fmt(r.pushed_at)}{r.stars > 0 ? ` · ${r.stars} stars` : ""}</span>
+        {r.description && <span class="desc">{r.description}</span>}
+      </div></li>
+    ))}
+  </ul>
+  <p class="more-soon">more soon&#8482;</p>
+</Base>

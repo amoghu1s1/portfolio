@@ -1,0 +1,19 @@
+---
+import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+---
+<Base title="404 :  amoghu1s1">
+  <Nav />
+  <div class="err">
+    <pre class="ascii" aria-hidden="true">{
+` ██  █  █  ██
+█  █ █  █ █  █
+█    █    █
+█  █ █  █ █  █
+ ██  █  █  ██`
+}</pre>
+    <p class="hero-line"><span class="hl">404.</span> this page does not exist.</p>
+    <p class="tag-row" style="margin-top:.5rem">$ exit 1</p>
+  </div>
+  <p style="margin-top:2rem"><a class="backlink" href="/">← back home</a></p>
+</Base>

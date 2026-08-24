@@ -1,0 +1,8 @@
+
+---
+interface Props { cmd: string; cwd?: string }
+const { cmd, cwd = "~" } = Astro.props;
+---
+<div class="shell" aria-hidden="true">
+  <span class="ps1">amogh@site:{cwd}$</span> <span class="cmd">{cmd}</span><span class="cursor"></span>
+</div>

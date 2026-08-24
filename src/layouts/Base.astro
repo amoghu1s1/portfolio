@@ -1,0 +1,87 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title = "amoghu1s1 · student from india", description = "amogh upasani's little corner of the internet." } = Astro.props;
+const year = new Date().getFullYear();
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/ComicShannsMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <ClientRouter />
+    
+    <script is:inline>
+      (function () {
+        function addButtons() {
+          document.querySelectorAll("pre.astro-code").forEach(function (pre) {
+            if (pre.querySelector(".copy-code")) return;
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "copy-code";
+            btn.textContent = "copy";
+            btn.setAttribute("aria-label", "copy code block");
+            btn.addEventListener("click", function () {
+              var code = pre.querySelector("code");
+              var text = code ? code.innerText.replace(/\n$/, "") : "";
+              function done() {
+                var old = btn.textContent;
+                btn.textContent = "copied";
+                btn.classList.add("copied");
+                setTimeout(function () {
+                  btn.textContent = old;
+                  btn.classList.remove("copied");
+                }, 1400);
+              }
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+              } else {
+                fallback();
+              }
+              function fallback() {
+                var ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand("copy"); } catch (e) {}
+                document.body.removeChild(ta);
+                done();
+              }
+            });
+            pre.appendChild(btn);
+          });
+        }
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", addButtons);
+        } else {
+          addButtons();
+        }
+      })();
+    </script>
+  </head>
+  <body id="top">
+    <div class="container">
+      <slot />
+      <footer class="site-footer">
+        <span class="divider" aria-hidden="true">-----</span>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:baseline">
+          <span>&copy; {year} amogh upasani</span>
+          <span>built with <a href="https://astro.build" target="_blank" rel="noopener">astro</a> &middot; <a href="https://github.com/amoghu1s1/portfolio" target="_blank" rel="noopener">source</a> &middot; discord: eclyon</span>
+          <a class="top" href="#top">^ top</a>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

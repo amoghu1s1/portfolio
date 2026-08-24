@@ -1,0 +1,21 @@
+---
+const path = Astro.url.pathname;
+const links = [
+  { href: "/posts/", label: "posts" },
+  { href: "/projects/", label: "projects" },
+  { href: "/logs/", label: "logs" },
+  { href: "/about/", label: "about" },
+];
+function isActive(href: string) {
+  return path === href || path.startsWith(href);
+}
+---
+<header class="site-nav">
+  <a class="wordmark" href="/">amoghu1s1</a>
+  <nav aria-label="main">
+    {links.map((l) => (
+      <a href={l.href} aria-current={isActive(l.href) ? "page" : undefined} class:list={{ active: isActive(l.href) }}>{l.label}</a>
+    ))}
+  </nav>
+</header>
+
