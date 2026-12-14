@@ -18,8 +18,8 @@ interface Props {
   ogType?: "website" | "article";
 }
 const {
-  title = "AMOGH, student, builder, writer",
-  description = "AMOGH's corner of the internet: projects, writing and reviews from India.",
+  title = "AMOGH, builder & robotics student",
+  description = "Amogh Upasani: robotics undergraduate in India building Linux tools, embedded hardware, and web software.",
   activeSection,
   isHome = false,
   ogType = "website",
@@ -270,6 +270,7 @@ const canonical = new URL(
         /* ---------- wiring ---------- */
         function initShell() {
           addCopyButtons();
+          enhanceProseImages();
           tickClock();
           setMenu(false);
           bindSpy();
@@ -828,6 +829,156 @@ const canonical = new URL(
           ikRaf = requestAnimationFrame(renderFrame);
         }
 
+        /* ---------- 10) Customizable Cyberdeck Image Frames + Lightbox ---------- */
+        var FRAME_FLAGS = {
+          "clean": "is-clean",
+          "no-scan": "is-clean",
+          "no-brackets": "no-brackets",
+          "minimal": "is-minimal",
+          "no-caption": "no-caption",
+          "no-zoom": "no-zoom",
+          "pixel": "is-pixel",
+          "sm": "size-sm",
+          "md": "size-md",
+          "wide": "size-wide",
+          "raw": "is-raw",
+        };
+
+        function parseImageMeta(rawTitle, defaultLabel) {
+          var result = { label: defaultLabel, flags: {} };
+          if (!rawTitle) return result;
+          var parts = rawTitle.split("|").map(function (s) { return s.trim(); });
+          if (parts[0]) {
+            var lower0 = parts[0].toLowerCase();
+            if (FRAME_FLAGS[lower0]) {
+              result.flags[FRAME_FLAGS[lower0]] = true;
+            } else {
+              result.label = parts[0];
+            }
+          }
+          for (var i = 1; i < parts.length; i++) {
+            var key = parts[i].toLowerCase();
+            if (FRAME_FLAGS[key]) result.flags[FRAME_FLAGS[key]] = true;
+          }
+          return result;
+        }
+
+        function enhanceProseImages() {
+          var count = 0;
+          document.querySelectorAll(".article-prose img").forEach(function (img) {
+            if (img.closest(".cyber-frame") || img.closest(".review-banner") || img.hasAttribute("data-frame-done")) return;
+            img.setAttribute("data-frame-done", "1");
+
+            var rawTitle = (img.getAttribute("title") || "").trim();
+            if (rawTitle) img.removeAttribute("title");
+
+            var alt = (img.getAttribute("alt") || "").trim();
+            var previewMeta = parseImageMeta(rawTitle, "");
+            if (previewMeta.flags["is-raw"]) {
+              img.classList.add("prose-img-raw");
+              return;
+            }
+
+            count++;
+            var defaultLabel = "FIG // " + String(count).padStart(2, "0");
+            var meta = parseImageMeta(rawTitle, defaultLabel);
+
+            var fig = document.createElement("figure");
+            fig.className = "cyber-frame";
+            fig.setAttribute("data-fig-label", meta.label);
+            Object.keys(meta.flags).forEach(function (cls) { fig.classList.add(cls); });
+
+            if (!meta.flags["is-minimal"]) {
+              var bezel = document.createElement("div");
+              bezel.className = "cyber-bezel";
+
+              var left = document.createElement("span");
+              left.className = "cyber-bezel-left";
+              var led = document.createElement("span");
+              led.className = "cyber-led";
+              var labelEl = document.createElement("span");
+              labelEl.className = "cyber-idx";
+              labelEl.textContent = meta.label;
+              left.appendChild(led);
+              left.appendChild(labelEl);
+              bezel.appendChild(left);
+
+              if (!meta.flags["no-zoom"]) {
+                var zoomBtn = document.createElement("button");
+                zoomBtn.type = "button";
+                zoomBtn.className = "cyber-zoom-btn";
+                zoomBtn.setAttribute("data-lb-open", "");
+                zoomBtn.setAttribute("aria-label", "Expand image");
+                zoomBtn.textContent = "EXPAND ⤢";
+                bezel.appendChild(zoomBtn);
+              }
+              fig.appendChild(bezel);
+            }
+
+            var screen = document.createElement("div");
+            screen.className = "cyber-screen";
+            if (!meta.flags["no-zoom"]) screen.setAttribute("data-lb-open", "");
+
+            var scan = document.createElement("div");
+            scan.className = "cyber-scanlines";
+
+            // Unwrap bare <p> wrapper when Markdown outputs <p><img></p>
+            var parent = img.parentNode;
+            var replaceTarget =
+              parent && parent.tagName === "P" && parent.childNodes.length === 1
+                ? parent
+                : img;
+            replaceTarget.parentNode.insertBefore(fig, replaceTarget);
+            screen.appendChild(img);
+            screen.appendChild(scan);
+            fig.appendChild(screen);
+            if (replaceTarget !== img) replaceTarget.remove();
+
+            if (alt && !meta.flags["no-caption"]) {
+              var cap = document.createElement("figcaption");
+              cap.className = "cyber-caption";
+              cap.textContent = alt;
+              fig.appendChild(cap);
+            }
+          });
+        }
+
+        function closeCyberLightbox() {
+          var lb = document.getElementById("cyber-lightbox");
+          if (lb) lb.classList.remove("open");
+        }
+
+        document.addEventListener("click", function (event) {
+          if (!event.target || !event.target.closest) return;
+          var lb = document.getElementById("cyber-lightbox");
+          if (lb && (event.target === lb || event.target.closest("[data-lb-close]"))) {
+            closeCyberLightbox();
+            return;
+          }
+          var trigger = event.target.closest(".cyber-frame:not(.no-zoom) [data-lb-open]");
+          if (!trigger || !lb) return;
+          var frame = trigger.closest(".cyber-frame");
+          var img = frame ? frame.querySelector("img") : null;
+          if (!img) return;
+          var lbImg = document.getElementById("cyber-lb-img");
+          var lbLabel = document.getElementById("cyber-lb-label");
+          var lbCap = document.getElementById("cyber-lb-caption");
+          var label = frame.getAttribute("data-fig-label") || "FIG";
+          var alt = (img.getAttribute("alt") || "").trim();
+          if (lbImg) {
+            lbImg.src = img.currentSrc || img.src;
+            lbImg.alt = alt;
+            lbImg.classList.toggle("is-pixel", frame.classList.contains("is-pixel"));
+          }
+          if (lbLabel) lbLabel.textContent = label;
+          if (lbCap) lbCap.textContent = alt ? " — " + alt : "";
+          lb.classList.add("open");
+        });
+
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") closeCyberLightbox();
+        });
+
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", function () {
             startClock();
@@ -867,6 +1018,18 @@ const canonical = new URL(
       <span class="nika-hud-label">Music</span>
       <button type="button" data-nika-mute>MUTE</button>
       <button type="button" data-nika-exit>ESC</button>
+    </div>
+    <div class="cyber-lightbox" id="cyber-lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+      <div class="cyber-lightbox-box">
+        <div class="cyber-lightbox-bar">
+          <span class="cyber-lightbox-meta">
+            <strong id="cyber-lb-label">FIG // 01</strong>
+            <span id="cyber-lb-caption"></span>
+          </span>
+          <button type="button" class="cyber-lightbox-close" data-lb-close>ESC</button>
+        </div>
+        <img class="cyber-lightbox-img" id="cyber-lb-img" alt="" />
+      </div>
     </div>
   </body>
 </html>
