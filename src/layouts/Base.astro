@@ -3,6 +3,7 @@ import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import VerticalNav from "../components/VerticalNav.astro";
+import FooterArm from "../components/FooterArm.astro";
 
 export type SiteTheme = "amber" | "blue" | "crimson" | "mint";
 
@@ -276,10 +277,12 @@ const canonical = new URL(
           updateProgress();
           updateScrolledState();
           syncThemeUI();
+          mountFooterArm();
         }
 
         document.addEventListener("astro:page-load", initShell);
         document.addEventListener("astro:before-swap", unbindSpy);
+        document.addEventListener("astro:before-swap", unmountFooterArm);
         document.addEventListener("click", onDocumentClick);
         document.addEventListener("keydown", onDocumentKeydown);
         document.addEventListener("astro:page-load", startClock);
@@ -377,6 +380,454 @@ const canonical = new URL(
 
         document.addEventListener("astro:after-swap", function () { syncThemeUI(); });
 
+        /* ---------- 8) Drums of Liberation v2 (Local OST hook + 4-channel 16-bit synth fallback) ---------- */
+        var CUSTOM_OST_URL = "/audio/drums-of-liberation.mp3";
+        var nikaActive = false;
+        var nikaMuted = false;
+        var nikaAudio = null;
+        var nikaMaster = null;
+        var customOst = null;
+        var customOstReady = false;
+        var customOstChecked = false;
+        var nikaTimer = null;
+        var nikaStep = 0;
+        var nikaBar = 0;
+        var nikaLastBeat = 0;
+        var moonClicks = 0;
+        var moonClickReset = null;
+        var nikaKeyBuf = "";
+
+        var BRASS_MAP = {};
+        [
+          [0, 587.33, 0.24], [6, 440.0, 0.14], [8, 493.88, 0.16], [10, 587.33, 0.22], [14, 659.25, 0.15],
+          [16, 739.99, 0.26], [22, 659.25, 0.14], [24, 587.33, 0.16], [26, 440.0, 0.22],
+          [32, 493.88, 0.22], [38, 587.33, 0.14], [40, 659.25, 0.16], [42, 739.99, 0.22], [46, 880.0, 0.18],
+          [48, 880.0, 0.30], [54, 739.99, 0.14], [56, 659.25, 0.16], [58, 587.33, 0.28]
+        ].forEach(function (n) { BRASS_MAP[n[0]] = n; });
+        var BASS_ROOTS = [73.42, 73.42, 98.0, 110.0];
+        var PLUCK_ARP = [293.66, 440.0, 587.33, 440.0, 329.63, 493.88, 587.33, 659.25];
+
+        function ensureNikaAudio() {
+          if (!nikaAudio) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+              nikaAudio = new AC();
+              var comp = nikaAudio.createDynamicsCompressor();
+              comp.threshold.setValueAtTime(-14, nikaAudio.currentTime);
+              comp.ratio.setValueAtTime(4, nikaAudio.currentTime);
+              nikaMaster = nikaAudio.createGain();
+              nikaMaster.gain.setValueAtTime(nikaMuted ? 0 : 0.85, nikaAudio.currentTime);
+              comp.connect(nikaMaster);
+              nikaMaster.connect(nikaAudio.destination);
+              nikaAudio._bus = comp;
+            }
+          }
+          if (nikaAudio && nikaAudio.state === "suspended") nikaAudio.resume();
+        }
+
+        function tryCustomOst() {
+          if (customOstChecked) {
+            if (customOstReady && customOst) {
+              customOst.currentTime = 0;
+              customOst.volume = nikaMuted ? 0 : 0.78;
+              customOst.play().catch(function () {});
+            }
+            return;
+          }
+          customOstChecked = true;
+          fetch(CUSTOM_OST_URL, { method: "HEAD" }).then(function (res) {
+            if (res.ok) {
+              customOst = new Audio(CUSTOM_OST_URL);
+              customOst.loop = true;
+              customOst.volume = nikaMuted ? 0 : 0.78;
+              customOstReady = true;
+              if (nikaActive) customOst.play().catch(function () {});
+            }
+          }).catch(function () {});
+        }
+
+        function playTaiko(fStart, fEnd, dur, peak, noiseAmt) {
+          if (customOstReady || nikaMuted || !nikaAudio) return;
+          var t = nikaAudio.currentTime;
+          var o = nikaAudio.createOscillator(), g = nikaAudio.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(fStart, t);
+          o.frequency.exponentialRampToValueAtTime(fEnd, t + dur);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(peak, t + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(nikaAudio._bus);
+          o.start(t); o.stop(t + dur + 0.02);
+          if (noiseAmt > 0) {
+            var len = Math.floor(nikaAudio.sampleRate * 0.055);
+            var buf = nikaAudio.createBuffer(1, len, nikaAudio.sampleRate);
+            var d = buf.getChannelData(0);
+            for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+            var src = nikaAudio.createBufferSource(); src.buffer = buf;
+            var f = nikaAudio.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(1050, t);
+            var ng = nikaAudio.createGain(); ng.gain.setValueAtTime(noiseAmt, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+            src.connect(f); f.connect(ng); ng.connect(nikaAudio._bus); src.start(t);
+          }
+        }
+
+        function playBrass(hz, dur, vol) {
+          if (customOstReady || nikaMuted || !nikaAudio || !hz) return;
+          var t = nikaAudio.currentTime;
+          var o1 = nikaAudio.createOscillator(), o2 = nikaAudio.createOscillator();
+          var f = nikaAudio.createBiquadFilter(), g = nikaAudio.createGain();
+          o1.type = "sawtooth"; o2.type = "sawtooth";
+          o1.frequency.setValueAtTime(hz, t); o2.frequency.setValueAtTime(hz * 1.004, t);
+          f.type = "lowpass"; f.frequency.setValueAtTime(hz * 4.2, t); f.frequency.exponentialRampToValueAtTime(hz * 1.6, t + dur);
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.015);
+          g.gain.setValueAtTime(vol * 0.78, t + dur * 0.65); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o1.connect(f); o2.connect(f); f.connect(g); g.connect(nikaAudio._bus);
+          o1.start(t); o2.start(t); o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+        }
+
+        function playPluck(hz, vol) {
+          if (customOstReady || nikaMuted || !nikaAudio || !hz) return;
+          var t = nikaAudio.currentTime;
+          var o = nikaAudio.createOscillator(), f = nikaAudio.createBiquadFilter(), g = nikaAudio.createGain();
+          o.type = "square"; o.frequency.setValueAtTime(hz, t);
+          f.type = "lowpass"; f.frequency.setValueAtTime(1600, t); f.frequency.exponentialRampToValueAtTime(340, t + 0.11);
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+          o.connect(f); f.connect(g); g.connect(nikaAudio._bus); o.start(t); o.stop(t + 0.14);
+        }
+
+        function playBass(hz, dur) {
+          if (customOstReady || nikaMuted || !nikaAudio || !hz) return;
+          var t = nikaAudio.currentTime;
+          var o = nikaAudio.createOscillator(), g = nikaAudio.createGain();
+          o.type = "triangle"; o.frequency.setValueAtTime(hz, t);
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(nikaAudio._bus); o.start(t); o.stop(t + dur + 0.02);
+        }
+
+        function pulseNikaMoon(cls) {
+          var m = document.querySelector("[data-nika-moon]");
+          if (!m) return;
+          m.classList.remove("tap-pulse", "beat-heavy", "beat-light");
+          void m.getBoundingClientRect();
+          m.classList.add(cls);
+        }
+        function strikeBolt(sel) {
+          var el = document.querySelector(sel);
+          if (!el) return;
+          el.classList.remove("strike-now");
+          void el.getBoundingClientRect();
+          el.classList.add("strike-now");
+        }
+        function updateNikaEq(lvl) {
+          document.querySelectorAll("#nika-eq span").forEach(function (bar) {
+            bar.style.height = (lvl === 0 ? 3 : Math.max(3, Math.min(12, Math.round(lvl * (0.55 + Math.random() * 0.65))))) + "px";
+          });
+        }
+
+        function runNikaStep() {
+          var gStep = (nikaBar % 4) * 16 + nikaStep;
+          var rootHz = BASS_ROOTS[nikaBar % 4];
+          if (nikaStep === 0) {
+            playTaiko(148, 42, 0.24, 0.34, 0.04); playBass(rootHz, 0.34);
+            pulseNikaMoon("beat-heavy"); updateNikaEq(12); nikaLastBeat = performance.now();
+            if (nikaBar % 2 === 0) strikeBolt(".horizon-lightning.bolt-a");
+            else if (nikaBar % 4 === 3) strikeBolt(".horizon-lightning.bolt-b");
+          } else if (nikaStep === 6) {
+            playTaiko(235, 92, 0.095, 0.21, 0.06); playBass(rootHz * 1.5, 0.14);
+            pulseNikaMoon("beat-light"); updateNikaEq(8);
+          } else if (nikaStep === 8) {
+            playTaiko(330, 145, 0.08, 0.18, 0.08);
+            pulseNikaMoon("beat-light"); updateNikaEq(9);
+          } else if (nikaStep === 10) {
+            playTaiko(280, 118, 0.12, 0.24, 0.11); playBass(rootHz * 2, 0.18);
+            pulseNikaMoon("beat-light"); updateNikaEq(10);
+          } else if (nikaStep === 14) {
+            playTaiko(250, 115, 0.06, 0.1, 0.04); updateNikaEq(5);
+          } else {
+            updateNikaEq(2);
+          }
+          var bNote = BRASS_MAP[gStep];
+          if (bNote) playBrass(bNote[1], bNote[2], 0.085);
+          if (nikaStep % 2 === 0) playPluck(PLUCK_ARP[(nikaStep / 2 + nikaBar) % PLUCK_ARP.length], 0.038);
+          nikaStep = (nikaStep + 1) % 16;
+          if (nikaStep === 0) nikaBar++;
+        }
+
+        function setNikaMode(on) {
+          nikaActive = on;
+          document.documentElement.classList.toggle("is-nika", on);
+          if (on) {
+            ensureNikaAudio();
+            tryCustomOst();
+            nikaStep = 0; nikaBar = 0;
+            if (nikaTimer) clearInterval(nikaTimer);
+            runNikaStep();
+            nikaTimer = setInterval(runNikaStep, 113.6);
+          } else {
+            if (nikaTimer) { clearInterval(nikaTimer); nikaTimer = null; }
+            if (customOst) customOst.pause();
+            updateNikaEq(0);
+          }
+        }
+
+        document.addEventListener("click", function (event) {
+          if (!event.target || !event.target.closest) return;
+          if (event.target.closest("[data-nika-exit]")) { setNikaMode(false); return; }
+          var muteBtn = event.target.closest("[data-nika-mute]");
+          if (muteBtn) {
+            nikaMuted = !nikaMuted;
+            muteBtn.textContent = nikaMuted ? "UNMUTE" : "MUTE";
+            if (nikaMaster && nikaAudio) nikaMaster.gain.setValueAtTime(nikaMuted ? 0 : 0.85, nikaAudio.currentTime);
+            if (customOst) customOst.volume = nikaMuted ? 0 : 0.78;
+            return;
+          }
+          if (event.target.closest("[data-nika-moon-hit]")) {
+            if (nikaActive) { setNikaMode(false); moonClicks = 0; return; }
+            moonClicks++; pulseNikaMoon("tap-pulse"); clearTimeout(moonClickReset);
+            if (moonClicks >= 3) { moonClicks = 0; setNikaMode(true); }
+            else moonClickReset = setTimeout(function () { moonClicks = 0; }, 2400);
+          }
+        });
+
+        document.addEventListener("keydown", function (event) {
+          if (event.metaKey || event.ctrlKey || event.altKey) return;
+          var tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : "";
+          if (tag === "input" || tag === "textarea" || tag === "select" || (event.target && event.target.isContentEditable)) return;
+          if (event.key === "Escape" && nikaActive) { setNikaMode(false); return; }
+          if (event.key.length === 1) {
+            nikaKeyBuf = (nikaKeyBuf + event.key.toLowerCase()).slice(-4);
+            if (nikaKeyBuf === "nika") { nikaKeyBuf = ""; setNikaMode(!nikaActive); }
+          }
+        });
+
+        document.addEventListener("astro:after-swap", function () {
+          if (nikaActive) document.documentElement.classList.add("is-nika");
+        });
+
+        /* ---------- 9) Industrial Hydraulic 2-DOF Analytical IK Pixel Arm ---------- */
+        var ikRaf = null, ikObserver = null, ikPointerMove = null, ikPointerDown = null;
+
+        function unmountFooterArm() {
+          if (ikRaf !== null) { cancelAnimationFrame(ikRaf); ikRaf = null; }
+          if (ikObserver) { ikObserver.disconnect(); ikObserver = null; }
+          if (ikPointerMove) { window.removeEventListener("pointermove", ikPointerMove); ikPointerMove = null; }
+          if (ikPointerDown) { window.removeEventListener("pointerdown", ikPointerDown); ikPointerDown = null; }
+        }
+
+        function mountFooterArm() {
+          unmountFooterArm();
+          var canvas = document.querySelector("[data-ik-arm]");
+          if (!canvas) return;
+          var ctx = canvas.getContext("2d");
+          if (!ctx) return;
+
+          var telemetry = document.querySelector("[data-ik-telemetry]");
+          var topBtn = document.querySelector(".site-footer .top");
+          var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+          var W = canvas.width, H = canvas.height;
+          var BASE_X = 94, BASE_Y = 66, L1 = 30, L2 = 25;
+          var q1 = -Math.PI * 0.68, v1 = 0, q2 = Math.PI * 0.52, v2 = 0;
+          var grip = 1.0, gripTarget = 1.0, weldFlash = 0, saluteTop = false;
+          var pointer = { x: BASE_X - 28, y: 24, active: false, lastMove: 0 };
+          var sparks = [], pal = {};
+          var IDLE_PTS = [{ x: 52, y: 38 }, { x: 70, y: 22 }, { x: 122, y: 30 }, { x: 136, y: 46 }];
+
+          function readPal() {
+            var cs = getComputedStyle(document.documentElement);
+            pal = {
+              accent: cs.getPropertyValue("--accent").trim() || "#ffb570",
+              deep: cs.getPropertyValue("--accent-deep").trim() || "#7a344b",
+              mint: cs.getPropertyValue("--mint").trim() || "#85ded1",
+              ink: cs.getPropertyValue("--ink").trim() || "#f2f1f7",
+              muted: cs.getPropertyValue("--muted").trim() || "#9b9eb8",
+              panel: cs.getPropertyValue("--panel").trim() || "#13162a",
+            };
+          }
+          readPal();
+          ikObserver = new MutationObserver(readPal);
+          ikObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+          function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+          function drawLine(x0, y0, x1, y1, sz, c) {
+            x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+            var dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+            var dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+            var err = dx + dy, half = Math.floor(sz / 2);
+            ctx.fillStyle = c;
+            while (true) {
+              ctx.fillRect(x0 - half, y0 - half, sz, sz);
+              if (x0 === x1 && y0 === y1) break;
+              var e2 = 2 * err;
+              if (e2 >= dy) { err += dy; x0 += sx; }
+              if (e2 <= dx) { err += dx; y0 += sy; }
+            }
+          }
+          function drawBoom(x0, y0, x1, y1, w, body, hi, stripe) {
+            var ang = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(ang), ny = Math.cos(ang);
+            drawLine(x0, y0, x1, y1, w + 2, "#070810");
+            drawLine(x0, y0, x1, y1, w, body);
+            drawLine(x0 + nx * w * 0.3, y0 + ny * w * 0.3, x1 + nx * w * 0.3, y1 + ny * w * 0.3, 1, hi);
+            drawLine(x0 + (x1 - x0) * 0.25, y0 + (y1 - y0) * 0.25, x0 + (x1 - x0) * 0.75, y0 + (y1 - y0) * 0.75, 1, stripe);
+          }
+          function drawCable(x0, y0, x1, y1, sag, c) {
+            var mx = (x0 + x1) * 0.5, my = (y0 + y1) * 0.5 + sag;
+            ctx.fillStyle = c;
+            for (var i = 0; i <= 14; i++) {
+              var t = i / 14, u = 1 - t;
+              var cy = u * u * y0 + 2 * u * t * my + t * t * y1;
+              if (cy < BASE_Y + 2) ctx.fillRect(Math.round(u * u * x0 + 2 * u * t * mx + t * t * x1), Math.round(cy), 1, 1);
+            }
+          }
+          function drawDrum(x, y, r, ring, core) {
+            x = Math.round(x); y = Math.round(y);
+            px(x - r - 1, y - r, (r + 1) * 2, r * 2, "#070810");
+            px(x - r, y - r - 1, r * 2, (r + 1) * 2, "#070810");
+            px(x - r, y - r, r * 2, r * 2, pal.panel);
+            px(x - r + 1, y - r, r * 2 - 2, 1, ring);
+            px(x - 1, y - 1, 2, 2, core);
+          }
+          function spawnSparks(x, y, n) {
+            weldFlash = 7;
+            for (var i = 0; i < n; i++) {
+              var a = Math.random() * Math.PI * 2, sp = 0.8 + Math.random() * 2.5;
+              sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, life: 16 + Math.floor(Math.random() * 18), maxLife: 34 });
+            }
+          }
+          function solveIK(tx, ty) {
+            var dx = tx - BASE_X, dy = ty - BASE_Y, dist = Math.hypot(dx, dy);
+            var minR = Math.abs(L1 - L2) + 8, maxR = L1 + L2 - 2;
+            if (dist < minR) { var s = minR / (dist || 0.001); dx *= s; dy *= s; dist = minR; }
+            else if (dist > maxR) { var s2 = maxR / dist; dx *= s2; dy *= s2; dist = maxR; }
+            var cosQ2 = Math.max(-1, Math.min(1, (dist * dist - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
+            var tq2 = (dx >= 0 ? -1 : 1) * Math.acos(cosQ2);
+            return [Math.atan2(dy, dx) - Math.atan2(L2 * Math.sin(tq2), L1 + L2 * Math.cos(tq2)), tq2];
+          }
+          function wrapDiff(t, c) { var d = t - c; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
+
+          function renderFrame(now) {
+            ctx.clearRect(0, 0, W, H);
+            var tx, ty, mode = "SCAN", scanning = false;
+            if (saluteTop) {
+              mode = "SALUTE"; tx = BASE_X + Math.sin(now * 0.009) * 8; ty = BASE_Y - (L1 + L2 - 4);
+            } else if (nikaActive) {
+              mode = "SYNC";
+              var bp = Math.max(0, 1 - (now - nikaLastBeat) / 360);
+              tx = BASE_X + Math.sin(now * 0.0055) * 26; ty = BASE_Y - 34 - bp * 12;
+            } else if (pointer.active && (now - pointer.lastMove) < 3800) {
+              mode = weldFlash > 0 ? "WELD" : "TRACK"; tx = pointer.x; ty = pointer.y;
+            } else {
+              var cyc = (now * 0.00035) % IDLE_PTS.length, idx = Math.floor(cyc), frac = cyc - idx;
+              var p0 = IDLE_PTS[idx], p1 = IDLE_PTS[(idx + 1) % IDLE_PTS.length];
+              if (frac < 0.55) { tx = p0.x; ty = p0.y + Math.sin(now * 0.004) * 1.5; scanning = true; }
+              else { var u = (frac - 0.55) / 0.45; u = u * u * (3 - 2 * u); tx = p0.x + (p1.x - p0.x) * u; ty = p0.y + (p1.y - p0.y) * u; }
+            }
+
+            if (!reducedMotion) {
+              var sol = solveIK(tx, ty), stiff = saluteTop ? 0.13 : 0.085;
+              v1 = (v1 + wrapDiff(sol[0], q1) * stiff) * 0.68;
+              v2 = (v2 + wrapDiff(sol[1], q2) * stiff) * 0.68;
+              q1 += v1; q2 += v2; grip += (gripTarget - grip) * 0.28;
+            }
+
+            var j1x = BASE_X + L1 * Math.cos(q1), j1y = BASE_Y + L1 * Math.sin(q1);
+            var eex = j1x + L2 * Math.cos(q1 + q2), eey = j1y + L2 * Math.sin(q1 + q2);
+
+            drawCable(BASE_X - 6, BASE_Y + 1, j1x, j1y, 7, pal.deep);
+            drawCable(j1x, j1y, eex, eey, 5, pal.deep);
+
+            var hbx = BASE_X + (j1x >= BASE_X ? 5 : -5), hby = BASE_Y + 1;
+            var hax = BASE_X + L1 * 0.68 * Math.cos(q1), hay = BASE_Y + L1 * 0.68 * Math.sin(q1);
+            drawLine(hbx, hby, (hbx + hax) * 0.55, (hby + hay) * 0.55, 2, pal.deep);
+            drawLine(hbx, hby, hax, hay, 1, pal.ink);
+
+            if (!reducedMotion && scanning && !saluteTop && !nikaActive) {
+              var h0 = q1 + q2, sex = eex + Math.cos(h0) * 16, sey = Math.min(BASE_Y + 3, eey + Math.sin(h0) * 16);
+              ctx.globalAlpha = 0.55;
+              for (var k = 2; k <= 14; k += 3) px(eex + (sex - eex) * (k / 14), eey + (sey - eey) * (k / 14), 1, 1, pal.mint);
+              ctx.globalAlpha = 1;
+            }
+            if (!reducedMotion && mode === "TRACK" && tx > 4 && tx < W - 4 && ty > 4 && ty < BASE_Y - 5) {
+              px(tx - 3, ty, 2, 1, pal.accent); px(tx + 2, ty, 2, 1, pal.accent);
+              px(tx, ty - 3, 1, 2, pal.accent); px(tx, ty + 2, 1, 2, pal.accent);
+            }
+
+            drawBoom(BASE_X, BASE_Y, j1x, j1y, 4, pal.muted, pal.ink, pal.accent);
+            drawBoom(j1x, j1y, eex, eey, 3, pal.panel, pal.ink, pal.accent);
+
+            px(BASE_X - 13, BASE_Y + 4, 27, 3, "#06070d");
+            px(BASE_X - 12, BASE_Y + 3, 25, 2, pal.deep);
+            px(BASE_X - 10, BASE_Y - 1, 21, 5, pal.panel);
+            px(BASE_X - 10, BASE_Y - 1, 21, 1, pal.muted);
+            px(BASE_X - 11, BASE_Y + 3, 1, 1, pal.ink); px(BASE_X + 11, BASE_Y + 3, 1, 1, pal.ink);
+            var lp = Math.floor(now / 260) % 3;
+            px(BASE_X - 7, BASE_Y + 1, 2, 1, lp === 0 || nikaActive ? pal.mint : pal.deep);
+            px(BASE_X - 4, BASE_Y + 1, 2, 1, lp === 1 || saluteTop ? pal.accent : pal.deep);
+            px(BASE_X + 5, BASE_Y + 1, 3, 1, weldFlash > 0 ? pal.ink : pal.accent);
+
+            drawDrum(BASE_X, BASE_Y, 4, pal.ink, pal.accent);
+            drawDrum(j1x, j1y, 3, pal.muted, pal.accent);
+
+            var hd = q1 + q2, sp = 0.20 + grip * 0.44;
+            var k1x = eex + Math.cos(hd + sp) * 4.5, k1y = eey + Math.sin(hd + sp) * 4.5;
+            var k2x = eex + Math.cos(hd - sp) * 4.5, k2y = eey + Math.sin(hd - sp) * 4.5;
+            drawLine(eex, eey, k1x, k1y, 2, pal.muted);
+            drawLine(k1x, k1y, k1x + Math.cos(hd + sp * 0.15) * 3.8, k1y + Math.sin(hd + sp * 0.15) * 3.8, 1, pal.accent);
+            drawLine(eex, eey, k2x, k2y, 2, pal.muted);
+            drawLine(k2x, k2y, k2x + Math.cos(hd - sp * 0.15) * 3.8, k2y + Math.sin(hd - sp * 0.15) * 3.8, 1, pal.accent);
+            drawDrum(eex, eey, 2, pal.ink, (saluteTop || scanning || nikaActive) ? pal.mint : pal.accent);
+
+            if (weldFlash > 0) {
+              var fx = eex + Math.cos(hd) * 6, fy = eey + Math.sin(hd) * 6;
+              ctx.globalAlpha = weldFlash / 7;
+              px(fx - 3, fy, 7, 1, pal.ink); px(fx, fy - 3, 1, 7, pal.ink); px(fx - 1, fy - 1, 3, 3, pal.mint);
+              ctx.globalAlpha = 1; weldFlash--;
+            }
+
+            for (var i = sparks.length - 1; i >= 0; i--) {
+              var s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vy += 0.15;
+              if (s.y > BASE_Y + 4) { s.y = BASE_Y + 4; s.vy *= -0.42; s.vx *= 0.72; }
+              s.life--;
+              if (s.life <= 0) sparks.splice(i, 1);
+              else {
+                var r = s.life / s.maxLife;
+                px(s.x, s.y, 1, 1, r > 0.65 ? pal.ink : (r > 0.3 ? pal.accent : pal.deep));
+              }
+            }
+
+            if (telemetry) {
+              telemetry.innerHTML = '<span class="mode">' + mode + '</span> θ₁ <span class="ang">' + Math.round((q1 * 180) / Math.PI) + '°</span> θ₂ <span class="ang">' + Math.round((q2 * 180) / Math.PI) + '°</span>';
+            }
+            if (!reducedMotion) ikRaf = requestAnimationFrame(renderFrame);
+          }
+
+          if (!reducedMotion) {
+            ikPointerMove = function (e) {
+              var r = canvas.getBoundingClientRect();
+              pointer.x = Math.max(-45, Math.min(W + 45, ((e.clientX - r.left) / r.width) * W));
+              pointer.y = Math.max(-25, Math.min(BASE_Y - 7, ((e.clientY - r.top) / r.height) * H));
+              pointer.active = true; pointer.lastMove = performance.now();
+            };
+            ikPointerDown = function (e) {
+              var r = canvas.getBoundingClientRect();
+              if (Math.abs(e.clientY - (r.top + r.height / 2)) < 280) {
+                gripTarget = 0.0;
+                spawnSparks(BASE_X + L1 * Math.cos(q1) + L2 * Math.cos(q1 + q2), BASE_Y + L1 * Math.sin(q1) + L2 * Math.sin(q1 + q2), 14);
+                setTimeout(function () { gripTarget = 1.0; }, 210);
+              }
+            };
+            window.addEventListener("pointermove", ikPointerMove, { passive: true });
+            window.addEventListener("pointerdown", ikPointerDown);
+            if (topBtn) {
+              topBtn.addEventListener("mouseenter", function () {
+                saluteTop = true;
+                spawnSparks(BASE_X + L1 * Math.cos(q1) + L2 * Math.cos(q1 + q2), BASE_Y + L1 * Math.sin(q1) + L2 * Math.sin(q1 + q2), 6);
+              });
+              topBtn.addEventListener("mouseleave", function () { saluteTop = false; });
+            }
+          }
+          ikRaf = requestAnimationFrame(renderFrame);
+        }
+
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", function () {
             startClock();
@@ -396,6 +847,7 @@ const canonical = new URL(
       <main id="main">
         <slot />
         <footer class="site-footer">
+          <FooterArm />
           <span>&copy; {year} amogh upasani</span>
           <span>
             built with{" "}
@@ -407,6 +859,14 @@ const canonical = new URL(
           <a class="top" href="#top">back to top <svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 1h1v1h-1Z M7 1h1v1h-1Z M5 2h1v1h-1Z M6 2h1v1h-1Z M7 2h1v1h-1Z M8 2h1v1h-1Z M4 3h1v1h-1Z M5 3h1v1h-1Z M6 3h1v1h-1Z M7 3h1v1h-1Z M8 3h1v1h-1Z M9 3h1v1h-1Z M3 4h1v1h-1Z M4 4h1v1h-1Z M5 4h1v1h-1Z M6 4h1v1h-1Z M7 4h1v1h-1Z M8 4h1v1h-1Z M9 4h1v1h-1Z M10 4h1v1h-1Z M2 5h1v1h-1Z M3 5h1v1h-1Z M4 5h1v1h-1Z M5 5h1v1h-1Z M6 5h1v1h-1Z M7 5h1v1h-1Z M8 5h1v1h-1Z M9 5h1v1h-1Z M10 5h1v1h-1Z M11 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M6 7h1v1h-1Z M7 7h1v1h-1Z M6 8h1v1h-1Z M7 8h1v1h-1Z M6 9h1v1h-1Z M7 9h1v1h-1Z M6 10h1v1h-1Z M7 10h1v1h-1Z M6 11h1v1h-1Z M7 11h1v1h-1Z M6 12h1v1h-1Z M7 12h1v1h-1Z" /></svg></a>
         </footer>
       </main>
+    </div>
+    <div class="nika-hud" id="nika-hud" role="status" aria-live="polite">
+      <div class="nika-eq" id="nika-eq" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <span class="nika-hud-label">Music</span>
+      <button type="button" data-nika-mute>MUTE</button>
+      <button type="button" data-nika-exit>ESC</button>
     </div>
   </body>
 </html>

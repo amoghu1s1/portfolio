@@ -636,6 +636,7 @@ a:hover {
 
 /* ============ footer (inside #main) ============ */
 .site-footer {
+  position: relative;
   margin-top: 5rem;
   padding-top: 1.6rem;
   border-top: 1px dashed color-mix(in srgb, var(--muted) 22%, transparent);
@@ -2013,6 +2014,85 @@ a.stack-tag:hover {
 .article-prose .footnotes { font-size: 0.85rem; color: var(--muted); margin-top: 3em; }
 .article-prose .footnotes hr { display: none; }
 
+/* ============ Drums of Liberation HUD ============ */
+.nika-hud {
+  position: fixed;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.7rem;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--accent);
+  border-bottom: 3px solid var(--accent-deep);
+  border-radius: 4px;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 26%, transparent);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+:root.is-nika .nika-hud { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.nika-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.nika-eq span { width: 3px; height: 4px; background: var(--accent); transition: height 0.07s ease; }
+.nika-hud-label { font-weight: 700; letter-spacing: 0.06em; color: var(--accent); }
+.nika-hud button {
+  background: var(--code-bg);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-bottom: 2px solid color-mix(in srgb, var(--code-bg) 55%, #000);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nika-hud button:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ============ Industrial 2-DOF IK Pixel Arm (Footer) ============ */
+.ik-arm-mount {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 7px);
+  width: 360px;
+  height: 152px;
+  pointer-events: none;
+  z-index: 4;
+}
+.ik-arm-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.ik-telemetry {
+  position: absolute;
+  right: 8px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.ik-telemetry .mode { color: var(--mint); font-weight: 700; }
+.ik-telemetry .ang { color: var(--accent); }
+
 /* ============ view transitions ============ */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: vfade-out 0.11s ease; }
@@ -2084,6 +2164,9 @@ a.stack-tag:hover {
   .hero-actions .hero-cta { flex: 1 1 auto; }
 
   .chapter-head h2::after { vertical-align: baseline; }
+
+  .ik-arm-mount { width: 250px; height: 106px; right: 0; }
+  .ik-telemetry { display: none; }
 }
 
 @media (max-width: 520px) {
