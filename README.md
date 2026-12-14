@@ -72,6 +72,11 @@ Use standard Markdown `![Caption](/images/shot.png "Optional Label | flag1 | fla
 - `raw`: opt out and render a plain unframed `<img>`
 - Wrap two Markdown images in `<div class="media-grid">...</div>` for a 2-up grid.
 
+## AI Disclosure
+
+> [!NOTE]
+> The codebase, pixel-art SVGs, animations, theme system, and interactive features for this site were built with AI coding assistance. Site direction, design references, project curation, and written essays/reviews are my own.
+
 ## Credits
 
 Design references drawn from [Fazuh](https://fazuh.com/#about) (shell & vertical rail), [Rohith](https://rohith.net/reviews/) (media reviews index), and [Datavorous](https://datavorous.com/writing/unvibecodable/) (long-form blog typography).
