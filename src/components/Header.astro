@@ -1,0 +1,40 @@
+---
+import BrandIcon from "./BrandIcon.astro";
+---
+<header class="site-header">
+  <a class="brand" href="/" aria-label="AMOGH — Home">
+    <BrandIcon />
+  </a>
+  <div class="utilities">
+    <span class="ist-clock">
+      <svg
+        class="ist-clock-icon"
+        width="14"
+        height="14"
+        viewBox="0 0 14 14"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path fill="var(--accent)" d="M4 0h6v1H4Z M2 1h2v1H2Z M10 1h2v1h-2Z M1 2h1v2H1Z M12 2h1v2h-1Z M0 4h1v6H0Z M13 4h1v6h-1Z" />
+        <path fill="var(--accent-mid)" d="M1 10h1v2H1Z M12 10h1v2h-1Z M2 12h2v1H2Z M10 12h2v1h-2Z M4 13h6v1H4Z" />
+        <path fill="var(--code-bg)" d="M4 1h6v1H4Z M2 2h10v2H2Z M1 4h12v6H1Z M2 10h10v2H2Z M4 12h6v1H4Z" />
+        <path fill="var(--line)" d="M6 2h2v1H6Z M6 11h2v1H6Z M2 6h1v2H2Z M11 6h1v2h-1Z" />
+        <path fill="var(--ink)" d="M6 4h1v3H6Z M7 7h3v1H7Z" />
+        <rect class="clock-pin" x="6" y="7" width="1" height="1" fill="var(--mint)" />
+      </svg>
+      <span class="ist-place">India</span>
+      <time id="ist-time" datetime="">--:--</time>
+      <span class="ist-zone">IST</span>
+    </span>
+    <button
+      id="menu"
+      type="button"
+      aria-label="Menu"
+      aria-expanded="false"
+      aria-controls="nav"
+    >
+      <span class="menu-lines" aria-hidden="true"></span>
+    </button>
+  </div>
+</header>

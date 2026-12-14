@@ -1,0 +1,121 @@
+---
+export interface LogoColors {
+  top?: string;
+  mid?: string;
+  bottom?: string;
+  extrude?: string;
+  shadow?: string;
+  cursor?: string;
+  glint?: string;
+}
+
+const PRESETS = {
+  amber: {
+    top: "#fff9eb",
+    mid: "#ffe8c6",
+    bottom: "#ffd29d",
+    extrude: "#e57853",
+    shadow: "#7a344b",
+    cursor: "#ffb570",
+    glint: "#ffffff",
+  },
+  blue: {
+    top: "#eef7ff",
+    mid: "#c4e4ff",
+    bottom: "#85c8ff",
+    extrude: "#3b7be0",
+    shadow: "#1b2f66",
+    cursor: "#6ec6ff",
+    glint: "#ffffff",
+  },
+  crimson: {
+    top: "#ffe0d6",
+    mid: "#ff9482",
+    bottom: "#ff4757",
+    extrude: "#c4122f",
+    shadow: "#5c0a24",
+    cursor: "#ff4757",
+    glint: "#ffffff",
+  },
+  mint: {
+    top: "#ebfffc",
+    mid: "#bff4ec",
+    bottom: "#85ded1",
+    extrude: "#38a3a5",
+    shadow: "#214e6b",
+    cursor: "#85ded1",
+    glint: "#ffffff",
+  },
+  rose: {
+    top: "#fff0f5",
+    mid: "#ffcce0",
+    bottom: "#ff99c2",
+    extrude: "#e05382",
+    shadow: "#6b2144",
+    cursor: "#ff99c2",
+    glint: "#ffffff",
+  },
+} as const;
+
+interface Props {
+  theme?: keyof typeof PRESETS;
+  colors?: LogoColors;
+}
+
+const { theme, colors } = Astro.props;
+const palette = {
+  ...(theme ? PRESETS[theme] : {}),
+  ...(colors ?? {}),
+};
+const cssVars =
+  Object.keys(palette).length > 0
+    ? Object.entries(palette)
+        .map(([k, v]) => `--logo-${k}:${v}`)
+        .join(";")
+    : undefined;
+---
+
+<span class="hero-logo" style={cssVars}>
+  <svg
+    width="544"
+    height="112"
+    viewBox="0 0 68 14"
+    shape-rendering="crispEdges"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <defs>
+      <linearGradient id="hero-type" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="12">
+        <stop offset="0%" stop-color="var(--logo-top)" />
+        <stop offset="41.667%" stop-color="var(--logo-top)" />
+        <stop offset="41.667%" stop-color="var(--logo-mid)" />
+        <stop offset="75%" stop-color="var(--logo-mid)" />
+        <stop offset="75%" stop-color="var(--logo-bottom)" />
+        <stop offset="100%" stop-color="var(--logo-bottom)" />
+      </linearGradient>
+
+      <g id="hero-letters">
+        <path d="M2 0h5v1h-5Z M1 1h7v1h-7Z M0 2h9v1h-9Z M0 3h3v3h-3Z M6 3h3v3h-3Z M0 6h9v3h-9Z M0 9h3v3h-3Z M6 9h3v3h-3Z" />
+        <path d="M11 0h3v1h-3Z M19 0h3v1h-3Z M11 1h4v1h-4Z M18 1h4v1h-4Z M11 2h5v1h-5Z M17 2h5v1h-5Z M11 3h11v2h-11Z M11 5h3v7h-3Z M15 5h3v2h-3Z M19 5h3v7h-3Z" />
+        <path d="M26 0h5v1h-5Z M25 1h7v1h-7Z M24 2h9v1h-9Z M24 3h3v6h-3Z M30 3h3v6h-3Z M24 9h9v1h-9Z M25 10h7v1h-7Z M26 11h5v1h-5Z" />
+        <path d="M37 0h6v1h-6Z M36 1h8v1h-8Z M35 2h10v1h-10Z M35 3h3v6h-3Z M40 6h5v2h-5Z M42 8h3v1h-3Z M35 9h10v1h-10Z M36 10h8v1h-8Z M37 11h6v1h-6Z" />
+        <path d="M47 0h3v5h-3Z M54 0h3v5h-3Z M47 5h10v3h-10Z M47 8h3v4h-3Z M54 8h3v4h-3Z" />
+      </g>
+
+      <mask id="hero-reflection" maskUnits="userSpaceOnUse" x="0" y="0" width="68" height="14">
+        <use href="#hero-letters" fill="#ffffff" />
+      </mask>
+    </defs>
+
+    <use href="#hero-letters" y="2" fill="var(--logo-shadow)" />
+    <use href="#hero-letters" y="1" fill="var(--logo-extrude)" />
+    <use href="#hero-letters" y="0" fill="url(#hero-type)" />
+
+    <g mask="url(#hero-reflection)">
+      <rect class="hero-glint" x="-16" y="-3" width="10" height="20" fill="var(--logo-glint)" />
+    </g>
+
+    <rect class="hero-cursor" x="59" y="10" width="5" height="2" fill="var(--logo-cursor)" />
+  </svg>
+  <span class="sr-only">AMOGH</span>
+</span>

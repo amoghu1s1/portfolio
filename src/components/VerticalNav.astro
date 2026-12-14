@@ -1,0 +1,200 @@
+---
+interface Props {
+  activeSection?: "home" | "projects" | "blogs" | "reviews" | "about";
+  isHome?: boolean;
+}
+const { activeSection, isHome = false } = Astro.props;
+
+type SectionId = "home" | "projects" | "blogs" | "reviews" | "about";
+
+// Bespoke 12x12 pixel glyphs, one per section. "#" is a lit pixel drawn in
+// currentColor, "." stays transparent so the rail shows through the holes.
+const ICONS: Record<SectionId, string[]> = {
+  home: [
+    ".....##.....",
+    "....####....",
+    "...######...",
+    "..########..",
+    ".##########.",
+    "############",
+    "#####..#####",
+    "#####..#####",
+    "#####..#####",
+    "#####..#####",
+    "#####..#####",
+    "############",
+  ],
+  projects: [
+    ".###........",
+    ".##########.",
+    ".##########.",
+    "############",
+    "############",
+    "##........##",
+    "##........##",
+    "##........##",
+    "##........##",
+    "##........##",
+    "############",
+    "############",
+  ],
+  blogs: [
+    "..########..",
+    ".##########.",
+    ".##......##.",
+    ".##.####.##.",
+    ".##......##.",
+    ".##.####.##.",
+    ".##......##.",
+    ".##.####.##.",
+    ".##......##.",
+    ".##......##.",
+    ".##########.",
+    "..########..",
+  ],
+  reviews: [
+    ".....##.....",
+    ".....##.....",
+    "....####....",
+    "############",
+    ".##########.",
+    "..########..",
+    "...######...",
+    "...##..##...",
+    "...##..##...",
+    "..##....##..",
+    "..##....##..",
+    "..##....##..",
+  ],
+  about: [
+    "...######...",
+    "..########..",
+    "..##....##..",
+    "..##....##..",
+    "..##....##..",
+    "...######...",
+    "............",
+    "....####....",
+    "..########..",
+    ".##########.",
+    "############",
+    "##........##",
+  ],
+};
+
+function iconPath(id: SectionId): string {
+  const cells: string[] = [];
+  ICONS[id].forEach((row, y) => {
+    [...row].forEach((cell, x) => {
+      if (cell === "#") cells.push(`M${x} ${y}h1v1h-1Z`);
+    });
+  });
+  return cells.join(" ");
+}
+
+const links: { id: SectionId; label: string; homeHref: string; pageHref: string }[] = [
+  { id: "home", label: "Home", homeHref: "/#home", pageHref: "/" },
+  { id: "projects", label: "Projects", homeHref: "/#projects", pageHref: "/projects/" },
+  { id: "blogs", label: "Blogs", homeHref: "/#blogs", pageHref: "/blogs/" },
+  { id: "reviews", label: "Reviews", homeHref: "/#reviews", pageHref: "/reviews/" },
+  { id: "about", label: "About", homeHref: "/#about", pageHref: "/#about" },
+];
+
+function hrefFor(link: (typeof links)[number]): string {
+  return isHome ? link.homeHref : link.pageHref;
+}
+function currentFor(id: SectionId): "location" | "page" | undefined {
+  if (isHome) {
+    // Scroll-spy (Base script) takes over once the page loads.
+    const effective = activeSection ?? "home";
+    return id === effective ? "location" : undefined;
+  }
+  return id === activeSection ? "page" : undefined;
+}
+---
+<nav id="nav" aria-label="Contents">
+  <h2 class="nav-heading">Contents</h2>
+  <ol>
+    {links.map((link) => (
+      <li>
+        <a
+          href={hrefFor(link)}
+          data-section={link.id}
+          aria-current={currentFor(link.id)}
+          class:list={{ active: currentFor(link.id) !== undefined }}
+        >
+          <span class="nav-icon" aria-hidden="true">
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              shape-rendering="crispEdges"
+              fill="currentColor"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d={iconPath(link.id)} />
+            </svg>
+          </span>
+          <span class="nav-label">{link.label}</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  {isHome && (
+    <div class="progress-row">
+      <div
+        id="progress"
+        role="progressbar"
+        aria-label="Page progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <span class="progress-fill" aria-hidden="true"></span>
+      </div>
+      <span class="progress-value" aria-hidden="true">0%</span>
+    </div>
+  )}
+  <div class="theme-dock" role="group" aria-label="Color theme">
+    <div class="theme-dots">
+      <button
+        type="button"
+        class="theme-dot"
+        data-theme-pick="amber"
+        title="Amber theme (T)"
+        aria-label="Amber theme"
+        aria-pressed="false"
+        style="--dot:#ffb570;--dot-deep:#7a344b"
+      ></button>
+      <button
+        type="button"
+        class="theme-dot"
+        data-theme-pick="crimson"
+        title="Crimson theme (T)"
+        aria-label="Crimson theme"
+        aria-pressed="false"
+        style="--dot:#ff4757;--dot-deep:#5c0a24"
+      ></button>
+      <button
+        type="button"
+        class="theme-dot"
+        data-theme-pick="blue"
+        title="Blue theme (T)"
+        aria-label="Blue theme"
+        aria-pressed="false"
+        style="--dot:#6ec6ff;--dot-deep:#1b2f66"
+      ></button>
+      <button
+        type="button"
+        class="theme-dot"
+        data-theme-pick="mint"
+        title="Mint theme (T)"
+        aria-label="Mint theme"
+        aria-pressed="false"
+        style="--dot:#85ded1;--dot-deep:#1b4d5c"
+      ></button>
+    </div>
+    <kbd class="theme-kbd" title="Press T to cycle theme">T</kbd>
+  </div>
+</nav>

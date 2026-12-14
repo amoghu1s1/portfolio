@@ -1,29 +1,93 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
+import Header from "../components/Header.astro";
+import VerticalNav from "../components/VerticalNav.astro";
+
+export type SiteTheme = "amber" | "blue" | "crimson" | "mint";
+
+// Change this single line to recolor the entire portfolio:
+export const SITE_THEME: SiteTheme = "crimson";
 
 interface Props {
   title?: string;
   description?: string;
+  activeSection?: "home" | "projects" | "blogs" | "reviews" | "about";
+  isHome?: boolean;
+  ogType?: "website" | "article";
 }
-const { title = "amoghu1s1 · student from india", description = "amogh upasani's little corner of the internet." } = Astro.props;
+const {
+  title = "AMOGH, student, builder, writer",
+  description = "AMOGH's corner of the internet: projects, writing and reviews from India.",
+  activeSection,
+  isHome = false,
+  ogType = "website",
+} = Astro.props;
+
 const year = new Date().getFullYear();
+const canonical = new URL(
+  Astro.url.pathname,
+  (Astro.site ?? Astro.url).toString(),
+).toString();
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme={SITE_THEME}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark" />
+    <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/fonts/ComicShannsMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      rel="preload"
+      href="/fonts/dm-sans.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="AMOGH"
+      href="/rss.xml"
+    />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="AMOGH" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <ClientRouter />
-    
     <script is:inline>
       (function () {
-        function addButtons() {
+        try {
+          var saved = localStorage.getItem("amogh-theme");
+          if (saved && ["amber", "crimson", "blue", "mint"].indexOf(saved) !== -1) {
+            document.documentElement.setAttribute("data-theme", saved);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script is:inline>
+      (function () {
+        // Bind once for the whole session; every handler queries the DOM
+        // fresh, so View Transition swaps need no re-binding of document
+        // listeners. Scroll-spy is explicitly detached on astro:before-swap
+        // and re-attached on astro:page-load.
+        if (window.__amoghShellBound) return;
+        window.__amoghShellBound = true;
+
+        var SECTION_IDS = ["home", "projects", "blogs", "reviews", "about"];
+        var clockTimer = null;
+        var spyBound = false;
+        var rafPending = false;
+
+        /* ---------- 1) copy-code buttons on pre.astro-code ---------- */
+        function addCopyButtons() {
           document.querySelectorAll("pre.astro-code").forEach(function (pre) {
             if (pre.querySelector(".copy-code")) return;
             var btn = document.createElement("button");
@@ -43,11 +107,6 @@ const year = new Date().getFullYear();
                   btn.classList.remove("copied");
                 }, 1400);
               }
-              if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(done, function () { fallback(); });
-              } else {
-                fallback();
-              }
               function fallback() {
                 var ta = document.createElement("textarea");
                 ta.value = text;
@@ -55,33 +114,299 @@ const year = new Date().getFullYear();
                 ta.style.opacity = "0";
                 document.body.appendChild(ta);
                 ta.select();
-                try { document.execCommand("copy"); } catch (e) {}
+                try { document.execCommand("copy"); } catch (e) { /* noop */ }
                 document.body.removeChild(ta);
                 done();
+              }
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+              } else {
+                fallback();
               }
             });
             pre.appendChild(btn);
           });
         }
+
+        /* ---------- 2) live IST clock (Asia/Kolkata, HH:MM) ---------- */
+        var istFormatter = null;
+        try {
+          istFormatter = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Kolkata",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+          });
+        } catch (e) { /* older engines fall back to UTC+5:30 math below */ }
+
+        function tickClock() {
+          var el = document.getElementById("ist-time");
+          if (!el) return;
+          var text;
+          if (istFormatter) {
+            text = istFormatter.format(new Date());
+          } else {
+            var now = new Date();
+            var ist = new Date(now.getTime() + (5.5 * 60 + now.getTimezoneOffset()) * 60000);
+            var hh = String(ist.getHours()).padStart(2, "0");
+            var mm = String(ist.getMinutes()).padStart(2, "0");
+            text = hh + ":" + mm;
+          }
+          el.textContent = text;
+        }
+
+        function startClock() {
+          if (clockTimer !== null) return;
+          tickClock();
+          clockTimer = setInterval(tickClock, 15000);
+        }
+
+        /* ---------- 3) mobile menu drawer ---------- */
+        function setMenu(open) {
+          var nav = document.getElementById("nav");
+          var btn = document.getElementById("menu");
+          if (!nav || !btn) return;
+          nav.classList.toggle("is-menu", open);
+          btn.classList.toggle("is-open", open);
+          btn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+
+        function onDocumentClick(event) {
+          var menuBtn = document.getElementById("menu");
+          var nav = document.getElementById("nav");
+          if (!menuBtn || !nav) return;
+          if (event.target.closest && event.target.closest("#menu")) {
+            setMenu(!nav.classList.contains("is-menu"));
+            return;
+          }
+          if (!nav.classList.contains("is-menu")) return;
+          if (event.target.closest && event.target.closest("#nav a")) {
+            setMenu(false);
+            return;
+          }
+          if (!(event.target.closest && event.target.closest("#nav"))) {
+            setMenu(false);
+          }
+        }
+
+        function onDocumentKeydown(event) {
+          if (event.key === "Escape") setMenu(false);
+        }
+
+        /* ---------- 4) home scroll-spy + route progress ---------- */
+        function updateSpy() {
+          var sections = SECTION_IDS
+            .map(function (id) { return document.getElementById(id); })
+            .filter(Boolean);
+          if (!sections.length) return;
+
+          var linkBySection = {};
+          document
+            .querySelectorAll("#nav a[data-section]")
+            .forEach(function (a) { linkBySection[a.dataset.section] = a; });
+
+          var line = window.scrollY + window.innerHeight * 0.35;
+          var current = sections[0];
+          sections.forEach(function (section) {
+            var top = section.getBoundingClientRect().top + window.scrollY;
+            if (top <= line) current = section;
+          });
+          var atBottom =
+            window.scrollY + window.innerHeight >=
+            document.documentElement.scrollHeight - 2;
+          if (atBottom) current = sections[sections.length - 1];
+
+          Object.keys(linkBySection).forEach(function (id) {
+            var a = linkBySection[id];
+            var isCurrent = current && id === current.id;
+            if (isCurrent) {
+              a.setAttribute("aria-current", "location");
+              a.classList.add("active");
+            } else {
+              a.removeAttribute("aria-current");
+              a.classList.remove("active");
+            }
+          });
+        }
+
+        function updateProgress() {
+          var bar = document.getElementById("progress");
+          if (!bar) return;
+          var max = document.documentElement.scrollHeight - window.innerHeight;
+          var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+          var percent = Math.round(ratio * 100);
+          bar.style.setProperty("--progress", String(percent));
+          bar.setAttribute("aria-valuenow", String(percent));
+          var row = bar.parentElement;
+          var readout = row ? row.querySelector(".progress-value") : null;
+          if (readout) readout.textContent = percent + "%";
+        }
+
+        function onScroll() {
+          if (rafPending) return;
+          rafPending = true;
+          requestAnimationFrame(function () {
+            rafPending = false;
+            updateSpy();
+            updateProgress();
+          });
+        }
+
+        function bindSpy() {
+          if (spyBound) return;
+          window.addEventListener("scroll", onScroll, { passive: true });
+          window.addEventListener("resize", onScroll, { passive: true });
+          spyBound = true;
+        }
+
+        function unbindSpy() {
+          if (!spyBound) return;
+          window.removeEventListener("scroll", onScroll);
+          window.removeEventListener("resize", onScroll);
+          spyBound = false;
+        }
+
+        /* ---------- wiring ---------- */
+        function initShell() {
+          addCopyButtons();
+          tickClock();
+          setMenu(false);
+          bindSpy();
+          updateSpy();
+          updateProgress();
+          updateScrolledState();
+          syncThemeUI();
+        }
+
+        document.addEventListener("astro:page-load", initShell);
+        document.addEventListener("astro:before-swap", unbindSpy);
+        document.addEventListener("click", onDocumentClick);
+        document.addEventListener("keydown", onDocumentKeydown);
+        document.addEventListener("astro:page-load", startClock);
+
+        /* ---------- 5) card cursor-tracking spotlight ---------- */
+        document.addEventListener("pointermove", function (event) {
+          var card = event.target && event.target.closest
+            ? event.target.closest(".project-row, .review-card, .blog-row")
+            : null;
+          if (!card) return;
+          var rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", event.clientX - rect.left + "px");
+          card.style.setProperty("--my", event.clientY - rect.top + "px");
+        });
+
+        /* ---------- 6) auto-hide floating IST clock after scrolling past hero top ---------- */
+        function updateScrolledState() {
+          document.documentElement.classList.toggle("is-scrolled", window.scrollY > 80);
+        }
+        window.addEventListener("scroll", updateScrolledState, { passive: true });
+
+        /* ---------- 7) live theme switcher + dynamic Sun Pirates favicon ---------- */
+        var THEME_ORDER = ["amber", "crimson", "blue", "mint"];
+        var FAVICON_PALETTES = {
+          amber:   { bg: "#0c0d18", top: "#fff9eb", hi: "#ffe8c6", mid: "#ffb570", flame: "#e57853", shadow: "#7a344b" },
+          crimson: { bg: "#12090e", top: "#ffc4a8", hi: "#ff785a", mid: "#f02e3a", flame: "#c4122f", shadow: "#5c0a24" },
+          blue:    { bg: "#080d1a", top: "#eef7ff", hi: "#b8e2ff", mid: "#6ec6ff", flame: "#3b7be0", shadow: "#1b2f66" },
+          mint:    { bg: "#071114", top: "#ebfffc", hi: "#bff4ec", mid: "#85ded1", flame: "#38a3a5", shadow: "#1b4d5c" },
+        };
+
+        var SUN_PATHS = {
+          shadow: "M12 3h2v1h-2Z M11 4h1v1h-1Z M18 5h7v1h-7Z M10 6h1v1h-1Z M24 10h2v1h-2Z M26 11h2v1h-2Z M28 12h1v1h-1Z M6 13h1v1h-1Z M29 14h1v1h-1Z M3 15h1v1h-1Z M4 18h1v1h-1Z M25 18h2v1h-2Z M5 19h1v1h-1Z M2 20h1v1h-1Z M6 20h1v1h-1Z M11 20h2v1h-2Z M19 20h2v1h-2Z M7 21h1v1h-1Z M13 21h6v1h-6Z M3 22h1v1h-1Z M25 22h1v1h-1Z M4 23h1v1h-1Z M28 23h1v1h-1Z M5 24h2v1h-2Z M21 24h1v1h-1Z M7 25h3v1h-3Z M13 25h1v1h-1Z M20 25h1v1h-1Z M24 25h1v1h-1Z M27 25h1v1h-1Z M10 26h3v1h-3Z M19 26h1v1h-1Z M18 27h1v1h-1Z M23 27h1v1h-1Z M7 28h2v1h-2Z M15 28h3v1h-3Z M22 28h1v1h-1Z M9 29h6v1h-6Z M20 29h2v1h-2Z M18 30h2v1h-2Z",
+          flame:  "M3 9h1v1h-1Z M3 10h1v1h-1Z M28 10h1v1h-1Z M3 11h1v1h-1Z M28 11h1v1h-1Z M3 12h1v1h-1Z M29 12h1v1h-1Z M3 13h1v1h-1Z M29 13h1v1h-1Z M3 14h1v1h-1Z M4 16h1v1h-1Z M27 16h1v1h-1Z M4 17h1v1h-1Z M27 17h2v1h-2Z M2 18h1v1h-1Z M27 18h2v1h-2Z M2 19h1v1h-1Z M11 19h10v1h-10Z M27 19h2v1h-2Z M3 20h1v1h-1Z M13 20h6v1h-6Z M25 20h1v1h-1Z M27 20h2v1h-2Z M3 21h3v1h-3Z M24 21h2v1h-2Z M27 21h2v1h-2Z M4 22h5v1h-5Z M23 22h2v1h-2Z M27 22h2v1h-2Z M5 23h6v1h-6Z M21 23h4v1h-4Z M27 23h1v1h-1Z M7 24h7v1h-7Z M18 24h3v1h-3Z M22 24h3v1h-3Z M27 24h1v1h-1Z M10 25h3v1h-3Z M14 25h6v1h-6Z M22 25h2v1h-2Z M14 26h5v1h-5Z M21 26h3v1h-3Z M7 27h11v1h-11Z M21 27h2v1h-2Z M9 28h6v1h-6Z M20 28h2v1h-2Z M18 29h2v1h-2Z",
+          mid:    "M12 2h2v1h-2Z M10 3h2v1h-2Z M17 3h6v1h-6Z M9 4h2v1h-2Z M14 4h1v1h-1Z M17 4h8v1h-8Z M8 5h3v1h-3Z M8 6h2v1h-2Z M21 6h1v1h-1Z M4 7h1v1h-1Z M7 7h3v1h-3Z M22 7h3v1h-3Z M4 8h1v1h-1Z M7 8h2v1h-2Z M23 8h4v1h-4Z M4 9h1v1h-1Z M7 9h2v1h-2Z M23 9h5v1h-5Z M4 10h1v1h-1Z M6 10h2v1h-2Z M26 10h2v1h-2Z M4 11h1v1h-1Z M6 11h2v1h-2Z M24 11h1v1h-1Z M4 12h1v1h-1Z M6 12h2v1h-2Z M24 12h2v1h-2Z M4 13h1v1h-1Z M7 13h1v1h-1Z M24 13h3v1h-3Z M4 14h4v1h-4Z M24 14h4v1h-4Z M4 15h4v1h-4Z M24 15h4v1h-4Z M5 16h3v1h-3Z M10 16h12v1h-12Z M24 16h3v1h-3Z M5 17h3v1h-3Z M10 17h12v1h-12Z M24 17h3v1h-3Z M5 18h3v1h-3Z M10 18h12v1h-12Z M24 18h1v1h-1Z M6 19h3v1h-3Z M23 19h3v1h-3Z M7 20h2v1h-2Z M23 20h2v1h-2Z M8 21h2v1h-2Z M22 21h2v1h-2Z M9 22h2v1h-2Z M21 22h2v1h-2Z M11 23h2v1h-2Z M19 23h2v1h-2Z M14 24h4v1h-4Z",
+          hi:     "M15 4h2v1h-2Z M13 5h5v1h-5Z M12 6h6v1h-6Z M19 6h2v1h-2Z M11 7h11v1h-11Z M9 8h4v1h-4Z M19 8h4v1h-4Z M9 9h2v1h-2Z M21 9h2v1h-2Z M8 10h2v1h-2Z M22 10h2v1h-2Z M8 11h1v1h-1Z M23 11h1v1h-1Z M8 12h1v1h-1Z M23 12h1v1h-1Z M10 13h12v1h-12Z M10 14h12v1h-12Z M10 15h12v1h-12Z",
+          top:    "M13 10h6v1h-6Z M11 11h10v1h-10Z M11 12h10v1h-10Z",
+        };
+
+        function updateFavicon(theme) {
+          var p = FAVICON_PALETTES[theme] || FAVICON_PALETTES.amber;
+          var svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" shape-rendering="crispEdges">' +
+            '<rect width="36" height="36" rx="7" fill="' + p.bg + '"/>' +
+            '<g transform="translate(2 2)">' +
+            '<path fill="' + p.shadow + '" d="' + SUN_PATHS.shadow + '"/>' +
+            '<path fill="' + p.flame + '" d="' + SUN_PATHS.flame + '"/>' +
+            '<path fill="' + p.mid + '" d="' + SUN_PATHS.mid + '"/>' +
+            '<path fill="' + p.hi + '" d="' + SUN_PATHS.hi + '"/>' +
+            '<path fill="' + p.top + '" d="' + SUN_PATHS.top + '"/>' +
+            '</g></svg>';
+          var link = document.querySelector('link[rel="icon"]');
+          if (link) link.setAttribute("href", "data:image/svg+xml," + encodeURIComponent(svg));
+        }
+
+        function getActiveTheme() {
+          var saved = null;
+          try { saved = localStorage.getItem("amogh-theme"); } catch (e) {}
+          if (saved && THEME_ORDER.indexOf(saved) !== -1) return saved;
+          return document.documentElement.getAttribute("data-theme") || "amber";
+        }
+
+        function syncThemeUI(theme) {
+          var active = theme || getActiveTheme();
+          document.documentElement.setAttribute("data-theme", active);
+          document.querySelectorAll("[data-theme-pick]").forEach(function (btn) {
+            var on = btn.getAttribute("data-theme-pick") === active;
+            btn.classList.toggle("active", on);
+            btn.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          updateFavicon(active);
+        }
+
+        function setTheme(theme) {
+          if (THEME_ORDER.indexOf(theme) === -1) return;
+          try { localStorage.setItem("amogh-theme", theme); } catch (e) {}
+          syncThemeUI(theme);
+        }
+
+        document.addEventListener("click", function (event) {
+          var btn = event.target && event.target.closest ? event.target.closest("[data-theme-pick]") : null;
+          if (!btn) return;
+          setTheme(btn.getAttribute("data-theme-pick"));
+        });
+
+        document.addEventListener("keydown", function (event) {
+          if (event.metaKey || event.ctrlKey || event.altKey) return;
+          var tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : "";
+          if (tag === "input" || tag === "textarea" || tag === "select" || (event.target && event.target.isContentEditable)) return;
+          if (event.key === "t" || event.key === "T") {
+            var curr = getActiveTheme();
+            var next = THEME_ORDER[(THEME_ORDER.indexOf(curr) + 1) % THEME_ORDER.length];
+            setTheme(next);
+          }
+        });
+
+        document.addEventListener("astro:after-swap", function () { syncThemeUI(); });
+
         if (document.readyState === "loading") {
-          document.addEventListener("DOMContentLoaded", addButtons);
+          document.addEventListener("DOMContentLoaded", function () {
+            startClock();
+            initShell();
+          });
         } else {
-          addButtons();
+          startClock();
+          initShell();
         }
       })();
     </script>
   </head>
   <body id="top">
-    <div class="container">
-      <slot />
-      <footer class="site-footer">
-        <span class="divider" aria-hidden="true">-----</span>
-        <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:baseline">
+    <Header />
+    <div class="journey">
+      <VerticalNav activeSection={activeSection} isHome={isHome} />
+      <main id="main">
+        <slot />
+        <footer class="site-footer">
           <span>&copy; {year} amogh upasani</span>
-          <span>built with <a href="https://astro.build" target="_blank" rel="noopener">astro</a> &middot; <a href="https://github.com/amoghu1s1/portfolio" target="_blank" rel="noopener">source</a> &middot; discord: eclyon</span>
-          <a class="top" href="#top">^ top</a>
-        </div>
-      </footer>
+          <span>
+            built with{" "}
+            <a href="https://astro.build" target="_blank" rel="noopener">astro</a>
+            {" "}&middot;{" "}
+            <a href="https://github.com/amoghu1s1/portfolio" target="_blank" rel="noopener">source</a>
+            {" "}&middot; discord: eclyon
+          </span>
+          <a class="top" href="#top">back to top <svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 1h1v1h-1Z M7 1h1v1h-1Z M5 2h1v1h-1Z M6 2h1v1h-1Z M7 2h1v1h-1Z M8 2h1v1h-1Z M4 3h1v1h-1Z M5 3h1v1h-1Z M6 3h1v1h-1Z M7 3h1v1h-1Z M8 3h1v1h-1Z M9 3h1v1h-1Z M3 4h1v1h-1Z M4 4h1v1h-1Z M5 4h1v1h-1Z M6 4h1v1h-1Z M7 4h1v1h-1Z M8 4h1v1h-1Z M9 4h1v1h-1Z M10 4h1v1h-1Z M2 5h1v1h-1Z M3 5h1v1h-1Z M4 5h1v1h-1Z M5 5h1v1h-1Z M6 5h1v1h-1Z M7 5h1v1h-1Z M8 5h1v1h-1Z M9 5h1v1h-1Z M10 5h1v1h-1Z M11 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M6 7h1v1h-1Z M7 7h1v1h-1Z M6 8h1v1h-1Z M7 8h1v1h-1Z M6 9h1v1h-1Z M7 9h1v1h-1Z M6 10h1v1h-1Z M7 10h1v1h-1Z M6 11h1v1h-1Z M7 11h1v1h-1Z M6 12h1v1h-1Z M7 12h1v1h-1Z" /></svg></a>
+        </footer>
+      </main>
     </div>
   </body>
 </html>
