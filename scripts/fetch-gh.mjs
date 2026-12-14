@@ -33,7 +33,11 @@ try {
       .map((r) => ({
         name: r.name,
         full_name: r.full_name,
-        description: r.description,
+        // Sanitize dashes so future fetches never reintroduce em/en dashes.
+        description:
+          r.description == null
+            ? r.description
+            : r.description.replace(/[\u2014\u2013]/g, ' - '),
         html_url: r.html_url,
         language: r.language,
         stars: r.stargazers_count,
