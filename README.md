@@ -4,17 +4,13 @@ Personal portfolio, engineering blog, and media review archive for **Amogh Upasa
 
 ![amoghu1s1.dev homepage preview](public/images/preview.png)
 
-## Design & Features
+## Features
 
-- **Pixel-art shell & horizon:** Stepped `AMOGH_` pixel wordmark (`HeroLogo.astro`), Sun Pirates emblem (`BrandIcon.astro` + dynamic tab favicon), sticky `Contents` vertical navigation rail (`VerticalNav.astro`), live `Asia/Kolkata` pixel clock (`Header.astro`), and an animated pixel dusk horizon (`HeroHorizon.astro`) with twinkling stars, rotating windmill, water shimmer, and staggered lightning.
-- **4 live switchable palettes:** `amber`, `crimson`, `blue`, and `mint` controlled via `SITE_THEME` in `src/layouts/Base.astro`, the theme dock in the sidebar, or pressing `T`, persisted in `localStorage` across Astro View Transitions and recoloring every SVG, card, and favicon in lockstep.
-- **Footer 2-DOF IK pixel arm (`FooterArm.astro`):** Analytical Law-of-Cosines inverse kinematics on a `180x76` pixel canvas (`TRACK`, `WELD` with cooling sparks, `SALUTE` on `back to top`, `SCAN` with laser cone when idle, and `SYNC` on audio).
-- **Interactive audio easter egg:** Click the moon three times or type `nika` anywhere outside form inputs to trigger beat-synced horizon visuals and either `public/audio/drums-of-liberation.mp3` (optional local track) or a built-in 4-channel 16-bit Web Audio synth.
-- **Content collections:**
-  - **Projects:** Curated highlights plus synced public GitHub repositories (`scripts/fetch-gh.mjs` -> `src/data/github.json`).
-  - **Blogs:** GFM, Obsidian callouts (`> [!note]`, `[!tip]`, `[!warning]`, `[!success]`), Shiki code blocks with copy buttons, tag pages (`/tags/<tag>/`), draft filtering in production builds, and `/rss.xml`.
-  - **Reviews:** Category-filtered Anime, Game, and Movie cards with optional long-form review pages.
-- **Cyberdeck image monitor frames & lightbox:** Prose Markdown images automatically wrap in `.cyber-frame` monitor bezels with `EXPAND` lightbox support.
+- **Pixel-art shell:** Custom SVG wordmark, animated dusk horizon, sticky vertical nav rail, and live IST clock.
+- **4 live themes:** Switch between `amber`, `crimson`, `blue`, and `mint` from the sidebar or by pressing `T`.
+- **Interactive touches:** Cursor-tracking 2-DOF IK pixel arm on the footer and a hidden music synth (`nika` or 3x moon click).
+- **Content collections:** Markdown blogs (GFM, callouts, tags, RSS), filterable media reviews, and synced GitHub projects.
+- **Image frames:** Prose images automatically render in cyberdeck frames with a click-to-expand lightbox.
 
 ## Commands
 
