@@ -1,32 +1,60 @@
 ---
 import Base from "../../layouts/Base.astro";
-import Nav from "../../components/Nav.astro";
 import { getCollection } from "astro:content";
+import {
+  formatMonthYear,
+  isPublishedBlog,
+  readingTimeFromMarkdown,
+  slugifyTag,
+  sortByDateDesc,
+} from "../../utils/content";
 
 export async function getStaticPaths() {
-  const posts = (await getCollection("posts")).filter((p) => (import.meta.env.PROD ? !p.data.draft : true));
-  const tags = [...new Set(posts.flatMap((p) => p.data.tags))].sort();
-  if (tags.length === 0) return [];
-  return tags.map((tag) => ({ params: { tag }, props: { tag } }));
+  const blogs = sortByDateDesc(
+    (await getCollection("blogs")).filter((b) =>
+      import.meta.env.PROD ? isPublishedBlog(b) : true,
+    ),
+  );
+  const grouped: Record<string, { label: string; entries: typeof blogs }> = {};
+  for (const b of blogs) {
+    for (const t of b.data.tags ?? []) {
+      const slug = slugifyTag(t);
+      if (!slug) continue;
+      (grouped[slug] ??= { label: t, entries: [] }).entries.push(b);
+    }
+  }
+  return Object.entries(grouped).map(([tag, { label, entries }]) => ({
+    params: { tag },
+    props: { label, entries },
+  }));
 }
-const { tag } = Astro.props;
-const posts = (await getCollection("posts"))
-  .filter((p) => p.data.tags.includes(tag) && (import.meta.env.PROD ? !p.data.draft : true))
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-function fmt(d: Date) { return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }); }
+
+const { label, entries } = Astro.props;
 ---
-<Base title={`#${tag} :  amoghu1s1`}>
-  <Nav />
-  <div class="page-head">
-    <h1>#{tag}</h1>
-    <p class="sub">{posts.length} post{posts.length === 1 ? "" : "s"}</p>
+<Base activeSection="blogs" title={`#${label} · AMOGH`}>
+  <div class="subpage-shell">
+    <a class="backlink" href="/blogs/"><svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 2h1v1h-1Z M6 2h1v1h-1Z M4 3h1v1h-1Z M5 3h1v1h-1Z M6 3h1v1h-1Z M3 4h1v1h-1Z M4 4h1v1h-1Z M5 4h1v1h-1Z M6 4h1v1h-1Z M2 5h1v1h-1Z M3 5h1v1h-1Z M4 5h1v1h-1Z M5 5h1v1h-1Z M6 5h1v1h-1Z M1 6h1v1h-1Z M2 6h1v1h-1Z M3 6h1v1h-1Z M4 6h1v1h-1Z M5 6h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M8 6h1v1h-1Z M9 6h1v1h-1Z M10 6h1v1h-1Z M11 6h1v1h-1Z M12 6h1v1h-1Z M13 6h1v1h-1Z M1 7h1v1h-1Z M2 7h1v1h-1Z M3 7h1v1h-1Z M4 7h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M7 7h1v1h-1Z M8 7h1v1h-1Z M9 7h1v1h-1Z M10 7h1v1h-1Z M11 7h1v1h-1Z M12 7h1v1h-1Z M13 7h1v1h-1Z M2 8h1v1h-1Z M3 8h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M6 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M5 9h1v1h-1Z M6 9h1v1h-1Z M4 10h1v1h-1Z M5 10h1v1h-1Z M6 10h1v1h-1Z M5 11h1v1h-1Z M6 11h1v1h-1Z" /></svg> All blogs</a>
+    <div class="page-head">
+      <h1>#{label}</h1>
+    </div>
+    <ul class="blog-list">
+      {entries.map((b) => (
+        <li class="blog-row">
+          <span class="blog-date">{formatMonthYear(b.data.date)}</span>
+          <div class="blog-main">
+            <h2 class="blog-title"><a href={`/blogs/${b.id}/`}>{b.data.title}</a></h2>
+            {(b.data.dek ?? b.data.description) && (
+              <p class="blog-dek">{b.data.dek ?? b.data.description}</p>
+            )}
+            <div class="blog-tags">
+              {b.data.tags.map((t) => (
+                <a class="tag" href={`/tags/${slugifyTag(t)}/`}>#{t}</a>
+              ))}
+              <span>{`· ${readingTimeFromMarkdown(b.body)} min read`}</span>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
   </div>
-  <ul class="feed">
-    {posts.map((p) => (
-      <li><div class="row">
-        <span class="when">{fmt(p.data.date)}</span>
-        <a class="what" href={`/posts/${p.id}/`}>{p.data.title}</a>
-      </div></li>
-    ))}
-  </ul>
 </Base>

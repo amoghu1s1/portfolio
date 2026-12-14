@@ -1,0 +1,53 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { formatFullDate } from "../../utils/content";
+
+const categoryLabels: Record<string, string> = {
+  anime: "Anime",
+  game: "Game",
+  movie: "Movie",
+};
+
+export async function getStaticPaths() {
+  const reviews = await getCollection("reviews");
+  const reviewsWithBody = reviews.filter((r) => (r.body ?? '').trim().length > 0);
+  return reviewsWithBody.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const metaParts = [
+  categoryLabels[entry.data.category],
+  entry.data.genre,
+  [entry.data.creator, entry.data.year].filter(Boolean).join(' · '),
+  `${entry.data.rating}/10`,
+  formatFullDate(entry.data.date),
+].filter(Boolean);
+---
+<Base activeSection="reviews" title={`${entry.data.title} · Review · AMOGH`} description={entry.data.note} ogType="article">
+  <article class="subpage-shell article-prose">
+    <a class="backlink" href="/reviews/"><svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 2h1v1h-1Z M6 2h1v1h-1Z M4 3h1v1h-1Z M5 3h1v1h-1Z M6 3h1v1h-1Z M3 4h1v1h-1Z M4 4h1v1h-1Z M5 4h1v1h-1Z M6 4h1v1h-1Z M2 5h1v1h-1Z M3 5h1v1h-1Z M4 5h1v1h-1Z M5 5h1v1h-1Z M6 5h1v1h-1Z M1 6h1v1h-1Z M2 6h1v1h-1Z M3 6h1v1h-1Z M4 6h1v1h-1Z M5 6h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M8 6h1v1h-1Z M9 6h1v1h-1Z M10 6h1v1h-1Z M11 6h1v1h-1Z M12 6h1v1h-1Z M13 6h1v1h-1Z M1 7h1v1h-1Z M2 7h1v1h-1Z M3 7h1v1h-1Z M4 7h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M7 7h1v1h-1Z M8 7h1v1h-1Z M9 7h1v1h-1Z M10 7h1v1h-1Z M11 7h1v1h-1Z M12 7h1v1h-1Z M13 7h1v1h-1Z M2 8h1v1h-1Z M3 8h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M6 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M5 9h1v1h-1Z M6 9h1v1h-1Z M4 10h1v1h-1Z M5 10h1v1h-1Z M6 10h1v1h-1Z M5 11h1v1h-1Z M6 11h1v1h-1Z" /></svg> All reviews</a>
+    <header class="article-header">
+      <h1>{entry.data.title}</h1>
+      <p class="dek">{entry.data.note}</p>
+      <div class="meta">
+        {metaParts.map((part, index) => (
+          <>
+            {index > 0 && <span aria-hidden="true">&middot;</span>}
+            <span>{part}</span>
+          </>
+        ))}
+      </div>
+    </header>
+    {entry.data.cover && (
+      <div class="review-banner">
+        <img src={entry.data.cover} alt={`${entry.data.title} banner`} loading="lazy" />
+      </div>
+    )}
+    <Content />
+    <footer class="article-footer">
+      <a class="text-link" href="/reviews/"><svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 2h1v1h-1Z M6 2h1v1h-1Z M4 3h1v1h-1Z M5 3h1v1h-1Z M6 3h1v1h-1Z M3 4h1v1h-1Z M4 4h1v1h-1Z M5 4h1v1h-1Z M6 4h1v1h-1Z M2 5h1v1h-1Z M3 5h1v1h-1Z M4 5h1v1h-1Z M5 5h1v1h-1Z M6 5h1v1h-1Z M1 6h1v1h-1Z M2 6h1v1h-1Z M3 6h1v1h-1Z M4 6h1v1h-1Z M5 6h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M8 6h1v1h-1Z M9 6h1v1h-1Z M10 6h1v1h-1Z M11 6h1v1h-1Z M12 6h1v1h-1Z M13 6h1v1h-1Z M1 7h1v1h-1Z M2 7h1v1h-1Z M3 7h1v1h-1Z M4 7h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M7 7h1v1h-1Z M8 7h1v1h-1Z M9 7h1v1h-1Z M10 7h1v1h-1Z M11 7h1v1h-1Z M12 7h1v1h-1Z M13 7h1v1h-1Z M2 8h1v1h-1Z M3 8h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M6 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M5 9h1v1h-1Z M6 9h1v1h-1Z M4 10h1v1h-1Z M5 10h1v1h-1Z M6 10h1v1h-1Z M5 11h1v1h-1Z M6 11h1v1h-1Z" /></svg> All reviews</a>
+    </footer>
+  </article>
+</Base>

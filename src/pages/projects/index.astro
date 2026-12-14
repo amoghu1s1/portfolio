@@ -1,55 +1,212 @@
 ---
 import Base from "../../layouts/Base.astro";
-import Nav from "../../components/Nav.astro";
-import ShellHead from "../../components/ShellHead.astro";
 import { getCollection } from "astro:content";
 import gh from "../../data/github.json";
+import { formatMonthYear } from "../../utils/content";
 
-const manual = (await getCollection("projects")).sort((a, b) => a.data.name.localeCompare(b.data.name));
-const repos = [...gh.repos].sort((a, b) => new Date(b.pushed_at).valueOf() - new Date(a.pushed_at).valueOf());
+const curated = [...(await getCollection("projects"))].sort(
+  (a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name),
+);
 
-const statusMap: Record<string, string> = {
-  "go-webserver": "wip",
-  "whisper-windows-transcriber": "wip",
-  "til": "log",
-  "Amogh5566": "wip",
-  "JavaCalculater": "old",
-  "Java-Calculater": "old",
-};
-function statusOf(repo: any): string {
-  if (statusMap[repo.name]) return statusMap[repo.name];
-  const recent = Date.now() - new Date(repo.pushed_at).valueOf() < 1000 * 60 * 60 * 24 * 180;
-  return recent ? "wip" : "old";
+const repos = [...gh.repos].sort(
+  (a, b) => new Date(b.pushed_at).valueOf() - new Date(a.pushed_at).valueOf(),
+);
+
+const curatedRepoUrls = new Set(
+  curated.map((p) => p.data.repo).filter((u): u is string => Boolean(u)),
+);
+
+function projectHref(p: (typeof curated)[number]): string {
+  return p.data.repo ?? p.data.demo ?? "/projects/";
 }
-function fmt(d: string) {
-  return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "short" });
+
+function isExternal(href: string): boolean {
+  return /^https?:\/\//i.test(href);
+}
+
+const DASH_RE = new RegExp(`[${String.fromCharCode(8212, 8211)}]`, "g");
+function cleanDashes(text: string): string {
+  return text.replace(DASH_RE, "-");
 }
 ---
-<Base title="projects :  amoghu1s1">
-  <Nav />
-  <div class="page-head">
-    <h1>projects</h1>
-    <p class="sub">real things from my github.</p>
-  </div>
 
-  <ShellHead cmd="ls -la ./projects" />
-  <ul class="feed">
-    {manual.map((p) => (
-      <li><div class="row">
-        <span class:list={["badge", p.data.status ?? "wip"]}>{p.data.status ?? "wip"}</span>
-        <a class="what" href={p.data.repo ?? `/projects/`} target="_blank" rel="noopener">{p.data.name}</a>
-        <span class="tags">[{p.data.tags.join(", ")}]</span>
-        {p.data.description && <span class="desc">{p.data.description}</span>}
-      </div></li>
-    ))}
-    {repos.map((r) => (
-      <li><div class="row">
-        <span class:list={["badge", statusOf(r)]}>{statusOf(r)}</span>
-        <a class="what" href={r.html_url} target="_blank" rel="noopener">{r.name}</a>
-        <span class="meta">{r.language ?? ": "} &middot; updated {fmt(r.pushed_at)}{r.stars > 0 ? ` · ${r.stars} stars` : ""}</span>
-        {r.description && <span class="desc">{r.description}</span>}
-      </div></li>
-    ))}
-  </ul>
-  <p class="more-soon">more soon&#8482;</p>
+<Base
+  activeSection="projects"
+  title="Projects · AMOGH"
+  description="Curated builds and public repositories by Amogh Upasani: Linux tools, web services, and experiments synced from GitHub."
+>
+  <div class="subpage-shell">
+    <div class="page-head">
+      <h1>Projects</h1>
+      <p class="sub">Curated builds and public repositories synced from GitHub.</p>
+    </div>
+
+    <section aria-labelledby="curated-title">
+      <h2 id="curated-title" class="section-title">Curated projects</h2>
+      <ul class="workbench-list">
+        {
+          curated.map((p, i) => {
+            const href = projectHref(p);
+            const external = isExternal(href);
+            return (
+              <li class="project-row">
+                <span class="project-index" aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div class="project-main">
+                  <h3 class="project-title">
+                    <a
+                      href={href}
+                      {...(external ? { target: "_blank", rel: "noopener" } : {})}
+                    >
+                      {p.data.name}
+                    </a>
+                  </h3>
+                  <p class="project-desc">{p.data.description}</p>
+                  <div class="project-meta">
+                    <span class:list={["badge", p.data.status]}>
+                      {p.data.status}
+                    </span>
+                    {p.data.stack
+                      ? p.data.stack
+                          .split("·")
+                          .map((s) => s.trim())
+                          .filter(Boolean)
+                          .map((tag) => <span class="stack-tag">{tag}</span>)
+                      : p.data.tags?.map((tag) => (
+                          <span class="stack-tag">{tag}</span>
+                        ))}
+                  </div>
+                </div>
+                <div class="project-links">
+                  {p.data.repo && (
+                    <a
+                      class="project-link"
+                      href={p.data.repo}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`GitHub repository for ${p.data.name}`}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+                      </svg>
+                    </a>
+                  )}
+                  {p.data.demo && (
+                    <a
+                      class="project-link is-ext"
+                      href={p.data.demo}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`Live demo of ${p.data.name}`}
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 14 14"
+                        shape-rendering="crispEdges"
+                        fill="currentColor"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M10 0h1v1h-1Z M11 0h1v1h-1Z M12 0h1v1h-1Z M13 0h1v1h-1Z M10 1h1v1h-1Z M11 1h1v1h-1Z M12 1h1v1h-1Z M13 1h1v1h-1Z M10 2h1v1h-1Z M11 2h1v1h-1Z M12 2h1v1h-1Z M13 2h1v1h-1Z M9 3h1v1h-1Z M10 3h1v1h-1Z M12 3h1v1h-1Z M13 3h1v1h-1Z M8 4h1v1h-1Z M9 4h1v1h-1Z M12 4h1v1h-1Z M13 4h1v1h-1Z M7 5h1v1h-1Z M8 5h1v1h-1Z M12 5h1v1h-1Z M13 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M2 10h1v1h-1Z M3 10h1v1h-1Z M1 11h1v1h-1Z M2 11h1v1h-1Z M0 12h1v1h-1Z M1 12h1v1h-1Z M0 13h1v1h-1Z" />
+                      </svg>
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </section>
+
+    <section aria-labelledby="repos-title" class="repos-section">
+      <h2 id="repos-title" class="section-title">Public repositories</h2>
+      <p class="section-dek">
+        Every synced public repo, most recently updated first. Repos also
+        listed as curated projects above are labelled so nothing is hidden.
+      </p>
+      <ul class="workbench-list">
+        {
+          repos.map((r, i) => (
+            <li class="project-row">
+              <span class="project-index" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div class="project-main">
+                <h3 class="project-title">
+                  <a href={r.html_url} target="_blank" rel="noopener">
+                    {r.name}
+                  </a>
+                </h3>
+                {r.description && <p class="project-desc">{cleanDashes(r.description)}</p>}
+                <div class="project-meta">
+                  {r.language && <span class="stack-tag">{r.language}</span>}
+                  <span class="stack-tag">
+                    updated {formatMonthYear(r.pushed_at)}
+                  </span>
+                  {r.stars > 0 && (
+                    <span class="stack-tag">
+                      ★ {r.stars} {r.stars === 1 ? "star" : "stars"}
+                    </span>
+                  )}
+                  {curatedRepoUrls.has(r.html_url) && (
+                    <span class="badge active">curated</span>
+                  )}
+                  {r.archived && (
+                    <span class="badge archived">archived</span>
+                  )}
+                </div>
+              </div>
+              <div class="project-links">
+                <a
+                  class="project-link"
+                  href={r.html_url}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={`GitHub repository for ${r.name}`}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+                  </svg>
+                </a>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
 </Base>
+
+<style>
+  .section-title {
+    margin: 0 0 1.2rem;
+    font-size: clamp(1.4rem, 2.5vw, 1.8rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .section-dek {
+    margin: -0.5rem 0 1.5rem;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 62ch;
+  }
+  .repos-section {
+    margin-top: 3.5rem;
+  }
+</style>

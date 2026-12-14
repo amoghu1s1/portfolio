@@ -1,0 +1,44 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getCollection } from "astro:content";
+import {
+  formatMonthYear,
+  isPublishedBlog,
+  readingTimeFromMarkdown,
+  slugifyTag,
+  sortByDateDesc,
+} from "../../utils/content";
+
+const blogs = sortByDateDesc(
+  (await getCollection("blogs")).filter((b) =>
+    import.meta.env.PROD ? isPublishedBlog(b) : true,
+  ),
+);
+---
+<Base activeSection="blogs" title="Blogs · AMOGH" description="Essays, technical notes, and things I've learned.">
+  <div class="subpage-shell">
+    <div class="page-head">
+      <h1>Blogs</h1>
+      <p class="sub">Notes, deep dives, and writing.</p>
+    </div>
+    <ul class="blog-list">
+      {blogs.map((b) => (
+        <li class="blog-row">
+          <span class="blog-date">{formatMonthYear(b.data.date)}</span>
+          <div class="blog-main">
+            <h2 class="blog-title"><a href={`/blogs/${b.id}/`}>{b.data.title}</a></h2>
+            {(b.data.dek ?? b.data.description) && (
+              <p class="blog-dek">{b.data.dek ?? b.data.description}</p>
+            )}
+            <div class="blog-tags">
+              {b.data.tags.map((t) => (
+                <a class="tag" href={`/tags/${slugifyTag(t)}/`}>#{t}</a>
+              ))}
+              <span>{`· ${readingTimeFromMarkdown(b.body)} min read`}</span>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>

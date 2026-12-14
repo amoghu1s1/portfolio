@@ -1,0 +1,22 @@
+---
+import { getCollection, render } from "astro:content";
+import BlogPost from "../../layouts/BlogPost.astro";
+import {
+  isPublishedBlog,
+  readingTimeFromMarkdown,
+} from "../../utils/content";
+
+export async function getStaticPaths() {
+  const blogs = (await getCollection("blogs")).filter((b) =>
+    import.meta.env.PROD ? isPublishedBlog(b) : true,
+  );
+  return blogs.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const readingTime = `${readingTimeFromMarkdown(entry.body)} min read`;
+---
+<BlogPost title={entry.data.title} dek={entry.data.dek} description={entry.data.description} date={entry.data.date} readingTime={readingTime} tags={entry.data.tags}>
+  <Content />
+</BlogPost>

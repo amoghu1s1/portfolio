@@ -1,0 +1,87 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getCollection } from "astro:content";
+import { sortByDateDesc } from "../../utils/content";
+
+const reviews = sortByDateDesc(await getCollection("reviews"));
+
+const categoryLabels: Record<string, string> = {
+  anime: "Anime",
+  game: "Game",
+  movie: "Movie",
+};
+---
+<Base activeSection="reviews" title="Reviews · AMOGH" description="Anime, games, and movies I've watched or played.">
+  <div class="subpage-shell">
+    <div class="page-head">
+      <h1>Reviews</h1>
+      <p class="sub">Anime, games, and movies I've watched or played.</p>
+    </div>
+    <div class="reviews-filters">
+      <button type="button" class="reviews-filter active" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="reviews-filter" data-filter="anime" aria-pressed="false">Anime</button>
+      <button type="button" class="reviews-filter" data-filter="game" aria-pressed="false">Game</button>
+      <button type="button" class="reviews-filter" data-filter="movie" aria-pressed="false">Movie</button>
+    </div>
+    <div class="reviews-grid">
+      {reviews.map((r) => {
+        const meta = [r.data.creator, r.data.year].filter(Boolean).join(' · ');
+        const hasBody = (r.body ?? '').trim().length > 0;
+        const categoryLabel = categoryLabels[r.data.category] ?? r.data.category;
+        return (
+          <article class="review-card" data-category={r.data.category}>
+            {r.data.cover && (
+              <div class="review-banner">
+                <img src={r.data.cover} alt={`${r.data.title} banner`} loading="lazy" />
+              </div>
+            )}
+            <div class="review-body">
+              <div class="review-top"><span class="review-cat">{categoryLabel}{r.data.genre ? ` · ${r.data.genre}` : ''}{r.data.favorite ? ' ★' : ''}</span><span class="review-score">{r.data.rating}/10</span></div>
+              <h2 class="review-title">
+                {hasBody ? <a href={`/reviews/${r.id}/`}>{r.data.title}</a> : r.data.title}
+              </h2>
+              {meta && <p class="review-meta">{meta}</p>}
+              {r.data.note && <p class="review-note">{r.data.note}</p>}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+  <script is:inline>
+    (function () {
+      // Bind once for the whole session (same pattern as Base.astro);
+      // every handler queries the DOM fresh, so View Transition swaps
+      // and re-runs of this inline script need no re-binding.
+      function applyReviewsFilter(filter) {
+        document.querySelectorAll(".reviews-filter").forEach(function (button) {
+          var isActive = button.getAttribute("data-filter") === filter;
+          button.classList.toggle("active", isActive);
+          button.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+        document.querySelectorAll(".review-card[data-category]").forEach(function (card) {
+          var show = filter === "all" || card.getAttribute("data-category") === filter;
+          card.style.display = show ? "" : "none";
+        });
+      }
+
+      function initReviewsFilter() {
+        var active = document.querySelector(".reviews-filter.active");
+        applyReviewsFilter(
+          active ? active.getAttribute("data-filter") || "all" : "all",
+        );
+      }
+
+      if (!window.__amoghReviewsBound) {
+        window.__amoghReviewsBound = true;
+        document.addEventListener("click", function (event) {
+          if (!(event.target.closest && event.target.closest(".reviews-filters .reviews-filter"))) return;
+          var button = event.target.closest(".reviews-filters .reviews-filter");
+          applyReviewsFilter(button.getAttribute("data-filter") || "all");
+        });
+        document.addEventListener("astro:page-load", initReviewsFilter);
+      }
+      initReviewsFilter();
+    })();
+  </script>
+</Base>

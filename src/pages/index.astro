@@ -1,74 +1,311 @@
 ---
 import Base from "../layouts/Base.astro";
-import Nav from "../components/Nav.astro";
-import AsciiAmogh from "../components/AsciiAmogh.astro";
-import ShellHead from "../components/ShellHead.astro";
+import HeroHorizon from "../components/HeroHorizon.astro";
+import HeroLogo from "../components/HeroLogo.astro";
 import { getCollection } from "astro:content";
 import gh from "../data/github.json";
+import {
+  isPublishedBlog,
+  sortByDateDesc,
+  formatMonthYear,
+  slugifyTag,
+} from "../utils/content";
 
-const posts = (await getCollection("posts")).filter((p) => import.meta.env.PROD ? !p.data.draft : true)
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const logs = (await getCollection("logs")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const allProjects = await getCollection("projects");
+const projectsByOrder = [...allProjects].sort(
+  (a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name),
+);
+const featuredProjects = (
+  projectsByOrder.filter((p) => p.data.featured).length > 0
+    ? projectsByOrder.filter((p) => p.data.featured)
+    : projectsByOrder
+).slice(0, 3);
 
-const repos = gh.repos.filter((r) => r.name === "whisper-windows-transcriber");
+const allBlogs = await getCollection("blogs");
+const publishedBlogs = sortByDateDesc(
+  allBlogs.filter((b) => (import.meta.env.PROD ? isPublishedBlog(b) : true)),
+).slice(0, 5);
 
-function fmt(d: string) {
-  return new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "short" });
+const allReviews = await getCollection("reviews");
+const topReviews = sortByDateDesc(allReviews).slice(0, 3);
+
+function projectHref(p: (typeof allProjects)[number]): string {
+  return p.data.repo ?? p.data.demo ?? "/projects/";
+}
+
+function isExternal(href: string): boolean {
+  return /^https?:\/\//i.test(href);
+}
+
+const categoryLabels: Record<string, string> = {
+  anime: "Anime",
+  game: "Game",
+  movie: "Movie",
+};
+
+function reviewMeta(r: (typeof allReviews)[number]): string {
+  const parts: string[] = [];
+  if (r.data.creator) parts.push(r.data.creator);
+  if (r.data.year != null && String(r.data.year).trim() !== "") {
+    parts.push(String(r.data.year));
+  }
+  return parts.join(" · ");
 }
 ---
-<Base>
-  <Nav />
-  <div class="hero-block">
-    <AsciiAmogh />
-    <div class="hero-line">
-      <span class="hl">hey. i'm amogh</span> : a student from india. i build software, tinker with linux and ai, study interesting stuff and write things down when they work.
+
+<Base
+  isHome
+  activeSection="home"
+  title="AMOGH · Developer & Robotics Student"
+  description="Amogh Upasani: robotics student in India building Linux tools, web services, and writing notes."
+>
+  <section id="home" aria-labelledby="name">
+    <HeroHorizon />
+    <div class="hero-intro">
+      <h1 id="name" style="margin:0;line-height:0">
+        <HeroLogo />
+      </h1>
+      <p class="hero-role">Robotics student &amp; developer</p>
+      <p class="hero-story">I'm Amogh Upasani, a first-year robotics student in India tinkering with Linux and building small tools.</p>
+      <div class="hero-actions">
+        <a class="hero-cta primary" href="#projects">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            shape-rendering="crispEdges"
+            fill="currentColor"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M6 1h1v1h-1Z M7 1h1v1h-1Z M6 2h1v1h-1Z M7 2h1v1h-1Z M6 3h1v1h-1Z M7 3h1v1h-1Z M6 4h1v1h-1Z M7 4h1v1h-1Z M6 5h1v1h-1Z M7 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M6 7h1v1h-1Z M7 7h1v1h-1Z M2 8h1v1h-1Z M3 8h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M6 8h1v1h-1Z M7 8h1v1h-1Z M8 8h1v1h-1Z M9 8h1v1h-1Z M10 8h1v1h-1Z M11 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M5 9h1v1h-1Z M6 9h1v1h-1Z M7 9h1v1h-1Z M8 9h1v1h-1Z M9 9h1v1h-1Z M10 9h1v1h-1Z M4 10h1v1h-1Z M5 10h1v1h-1Z M6 10h1v1h-1Z M7 10h1v1h-1Z M8 10h1v1h-1Z M9 10h1v1h-1Z M5 11h1v1h-1Z M6 11h1v1h-1Z M7 11h1v1h-1Z M8 11h1v1h-1Z M6 12h1v1h-1Z M7 12h1v1h-1Z" />
+          </svg>
+          View projects
+        </a>
+        <a
+          class="hero-ext"
+          href={gh.user.html_url}
+          target="_blank"
+          rel="noopener"
+        >
+          github.com/amoghu1s1
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            shape-rendering="crispEdges"
+            fill="currentColor"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M10 0h1v1h-1Z M11 0h1v1h-1Z M12 0h1v1h-1Z M13 0h1v1h-1Z M10 1h1v1h-1Z M11 1h1v1h-1Z M12 1h1v1h-1Z M13 1h1v1h-1Z M10 2h1v1h-1Z M11 2h1v1h-1Z M12 2h1v1h-1Z M13 2h1v1h-1Z M9 3h1v1h-1Z M10 3h1v1h-1Z M12 3h1v1h-1Z M13 3h1v1h-1Z M8 4h1v1h-1Z M9 4h1v1h-1Z M12 4h1v1h-1Z M13 4h1v1h-1Z M7 5h1v1h-1Z M8 5h1v1h-1Z M12 5h1v1h-1Z M13 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M2 10h1v1h-1Z M3 10h1v1h-1Z M1 11h1v1h-1Z M2 11h1v1h-1Z M0 12h1v1h-1Z M1 12h1v1h-1Z M0 13h1v1h-1Z" />
+          </svg>
+        </a>
+      </div>
     </div>
-  </div>
-
-  {posts.length > 0 && (
-    <section>
-      <ShellHead cmd="ls posts/" />
-      <ul class="feed">
-        {posts.map((p) => (
-          <li><div class="row">
-            <span class="when">{fmt(p.data.date.toISOString())}</span>
-            <a class="what" href={`/posts/${p.id}/`}>{p.data.title}</a>
-            {p.data.tags.length > 0 && <span class="tags">[{p.data.tags.join(", ")}]</span>}
-          </div></li>
-        ))}
-      </ul>
-      <p class="more-soon"><a href="/posts/">all posts &rarr;</a></p>
-    </section>
-  )}
-
-  <section class="section-gap">
-    <ShellHead cmd="ls projects/" />
-    <ul class="feed">
-      {repos.map((r) => (
-        <li><div class="row">
-          <span class="badge wip">wip</span>
-          <a class="what" href={r.html_url} target="_blank" rel="noopener">{r.name}</a>
-          <span class="meta">{r.language ?? ": "} &middot; {fmt(r.pushed_at)}</span>
-          {r.description && <span class="desc">{r.description}</span>}
-        </div></li>
-      ))}
-    </ul>
-    <p class="more-soon">more soon&#8482; &middot; <a href="/projects/">all projects &rarr;</a></p>
   </section>
 
-  {logs.length > 0 && (
-    <section class="section-gap">
-      <ShellHead cmd="tail logs/" />
-      <ul class="feed">
-        {logs.slice(0, 3).map((l) => (
-          <li><div class="row">
-            <span class="when">{fmt(l.data.date.toISOString())}</span>
-            <a class="what" href="/logs/">{l.data.title}</a>
-          </div></li>
-        ))}
+  <div class="chapters">
+    <section class="chapter" id="projects" aria-labelledby="projects-title">
+      <div class="chapter-head">
+        <h2 id="projects-title">Projects</h2>
+        <a class="text-link" href="/projects/">All projects <svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M10 0h1v1h-1Z M11 0h1v1h-1Z M12 0h1v1h-1Z M13 0h1v1h-1Z M10 1h1v1h-1Z M11 1h1v1h-1Z M12 1h1v1h-1Z M13 1h1v1h-1Z M10 2h1v1h-1Z M11 2h1v1h-1Z M12 2h1v1h-1Z M13 2h1v1h-1Z M9 3h1v1h-1Z M10 3h1v1h-1Z M12 3h1v1h-1Z M13 3h1v1h-1Z M8 4h1v1h-1Z M9 4h1v1h-1Z M12 4h1v1h-1Z M13 4h1v1h-1Z M7 5h1v1h-1Z M8 5h1v1h-1Z M12 5h1v1h-1Z M13 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M2 10h1v1h-1Z M3 10h1v1h-1Z M1 11h1v1h-1Z M2 11h1v1h-1Z M0 12h1v1h-1Z M1 12h1v1h-1Z M0 13h1v1h-1Z" /></svg></a>
+      </div>
+
+      <ul class="workbench-list">
+        {
+          featuredProjects.map((p, i) => {
+            const href = projectHref(p);
+            const external = isExternal(href);
+            return (
+              <li class="project-row">
+                <span class="project-index" aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div class="project-main">
+                  <h3 class="project-title">
+                    <a
+                      href={href}
+                      {...(external ? { target: "_blank", rel: "noopener" } : {})}
+                    >
+                      {p.data.name}
+                    </a>
+                  </h3>
+                  <p class="project-desc">{p.data.description}</p>
+                  <div class="project-meta">
+                    <span class:list={["badge", p.data.status]}>
+                      {p.data.status}
+                    </span>
+                    {p.data.stack
+                      ? p.data.stack
+                          .split("·")
+                          .map((s) => s.trim())
+                          .filter(Boolean)
+                          .map((tag) => <span class="stack-tag">{tag}</span>)
+                      : p.data.tags?.map((tag) => (
+                          <span class="stack-tag">{tag}</span>
+                        ))}
+                  </div>
+                </div>
+                <div class="project-links">
+                  {p.data.repo && (
+                    <a
+                      class="project-link"
+                      href={p.data.repo}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`GitHub repository for ${p.data.name}`}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+                      </svg>
+                    </a>
+                  )}
+                  {p.data.demo && (
+                    <a
+                      class="project-link is-ext"
+                      href={p.data.demo}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`Live demo of ${p.data.name}`}
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 14 14"
+                        shape-rendering="crispEdges"
+                        fill="currentColor"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M10 0h1v1h-1Z M11 0h1v1h-1Z M12 0h1v1h-1Z M13 0h1v1h-1Z M10 1h1v1h-1Z M11 1h1v1h-1Z M12 1h1v1h-1Z M13 1h1v1h-1Z M10 2h1v1h-1Z M11 2h1v1h-1Z M12 2h1v1h-1Z M13 2h1v1h-1Z M9 3h1v1h-1Z M10 3h1v1h-1Z M12 3h1v1h-1Z M13 3h1v1h-1Z M8 4h1v1h-1Z M9 4h1v1h-1Z M12 4h1v1h-1Z M13 4h1v1h-1Z M7 5h1v1h-1Z M8 5h1v1h-1Z M12 5h1v1h-1Z M13 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M2 10h1v1h-1Z M3 10h1v1h-1Z M1 11h1v1h-1Z M2 11h1v1h-1Z M0 12h1v1h-1Z M1 12h1v1h-1Z M0 13h1v1h-1Z" />
+                      </svg>
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })
+        }
       </ul>
     </section>
-  )}
 
-  <p class="stats-line"><a href={gh.user.html_url} target="_blank" rel="noopener">{gh.user.html_url.replace("https://", "")}</a></p>
+    <section class="chapter" id="blogs" aria-labelledby="blogs-title">
+      <div class="chapter-head">
+        <h2 id="blogs-title">Blogs</h2>
+        <a class="text-link" href="/blogs/">All blogs <svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M10 0h1v1h-1Z M11 0h1v1h-1Z M12 0h1v1h-1Z M13 0h1v1h-1Z M10 1h1v1h-1Z M11 1h1v1h-1Z M12 1h1v1h-1Z M13 1h1v1h-1Z M10 2h1v1h-1Z M11 2h1v1h-1Z M12 2h1v1h-1Z M13 2h1v1h-1Z M9 3h1v1h-1Z M10 3h1v1h-1Z M12 3h1v1h-1Z M13 3h1v1h-1Z M8 4h1v1h-1Z M9 4h1v1h-1Z M12 4h1v1h-1Z M13 4h1v1h-1Z M7 5h1v1h-1Z M8 5h1v1h-1Z M12 5h1v1h-1Z M13 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M2 10h1v1h-1Z M3 10h1v1h-1Z M1 11h1v1h-1Z M2 11h1v1h-1Z M0 12h1v1h-1Z M1 12h1v1h-1Z M0 13h1v1h-1Z" /></svg></a>
+      </div>
+
+      {
+        publishedBlogs.length > 0 ? (
+          <ul class="blog-list">
+            {publishedBlogs.map((b) => {
+              const dek = b.data.dek ?? b.data.description;
+              return (
+                <li class="blog-row">
+                  <time class="blog-date" datetime={b.data.date.toISOString()}>
+                    {formatMonthYear(b.data.date)}
+                  </time>
+                  <div class="blog-main">
+                    <h3 class="blog-title">
+                      <a href={`/blogs/${b.id}/`}>{b.data.title}</a>
+                    </h3>
+                    {dek && <p class="blog-dek">{dek}</p>}
+                    {b.data.tags?.length > 0 && (
+                      <div class="blog-tags">
+                        {b.data.tags.map((t) => (
+                          <a class="tag" href={`/tags/${slugifyTag(t)}/`}>#{t}</a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p>No posts yet. Writing is in progress. Check back soon.</p>
+        )
+      }
+    </section>
+
+    <section class="chapter" id="reviews" aria-labelledby="reviews-title">
+      <div class="chapter-head">
+        <h2 id="reviews-title">Reviews</h2>
+        <a class="text-link" href="/reviews/">All reviews <svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M10 0h1v1h-1Z M11 0h1v1h-1Z M12 0h1v1h-1Z M13 0h1v1h-1Z M10 1h1v1h-1Z M11 1h1v1h-1Z M12 1h1v1h-1Z M13 1h1v1h-1Z M10 2h1v1h-1Z M11 2h1v1h-1Z M12 2h1v1h-1Z M13 2h1v1h-1Z M9 3h1v1h-1Z M10 3h1v1h-1Z M12 3h1v1h-1Z M13 3h1v1h-1Z M8 4h1v1h-1Z M9 4h1v1h-1Z M12 4h1v1h-1Z M13 4h1v1h-1Z M7 5h1v1h-1Z M8 5h1v1h-1Z M12 5h1v1h-1Z M13 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M2 10h1v1h-1Z M3 10h1v1h-1Z M1 11h1v1h-1Z M2 11h1v1h-1Z M0 12h1v1h-1Z M1 12h1v1h-1Z M0 13h1v1h-1Z" /></svg></a>
+      </div>
+
+      {
+        topReviews.length > 0 ? (
+          <div class="reviews-grid">
+            {topReviews.map((r) => {
+              const hasBody = (r.body ?? "").trim().length > 0;
+              const meta = reviewMeta(r);
+              const categoryLabel = categoryLabels[r.data.category] ?? r.data.category;
+              return (
+                <article class="review-card" data-category={r.data.category}>
+                  {r.data.cover && (
+                    <div class="review-banner">
+                      <img
+                        src={r.data.cover}
+                        alt={`${r.data.title} cover`}
+                        loading="lazy"
+                      />
+                    </div>
+                  )}
+                  <div class="review-body">
+                    <div class="review-top"><span class="review-cat">{categoryLabel}{r.data.genre ? ` · ${r.data.genre}` : ''}{r.data.favorite ? ' ★' : ''}</span><span class="review-score">{r.data.rating}/10</span></div>
+                    <h3 class="review-title">
+                      {hasBody ? (
+                        <a href={`/reviews/${r.id}/`}>{r.data.title}</a>
+                      ) : (
+                        r.data.title
+                      )}
+                    </h3>
+                    {meta && <p class="review-meta">{meta}</p>}
+                    {r.data.note && <p class="review-note">{r.data.note}</p>}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p>No reviews yet. Check back soon.</p>
+        )
+      }
+    </section>
+
+    <section class="chapter" id="about" aria-labelledby="about-title">
+      <div class="chapter-head">
+        <h2 id="about-title">About</h2>
+        <a class="text-link" href="/about/">More <svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="M10 0h1v1h-1Z M11 0h1v1h-1Z M12 0h1v1h-1Z M13 0h1v1h-1Z M10 1h1v1h-1Z M11 1h1v1h-1Z M12 1h1v1h-1Z M13 1h1v1h-1Z M10 2h1v1h-1Z M11 2h1v1h-1Z M12 2h1v1h-1Z M13 2h1v1h-1Z M9 3h1v1h-1Z M10 3h1v1h-1Z M12 3h1v1h-1Z M13 3h1v1h-1Z M8 4h1v1h-1Z M9 4h1v1h-1Z M12 4h1v1h-1Z M13 4h1v1h-1Z M7 5h1v1h-1Z M8 5h1v1h-1Z M12 5h1v1h-1Z M13 5h1v1h-1Z M6 6h1v1h-1Z M7 6h1v1h-1Z M5 7h1v1h-1Z M6 7h1v1h-1Z M4 8h1v1h-1Z M5 8h1v1h-1Z M3 9h1v1h-1Z M4 9h1v1h-1Z M2 10h1v1h-1Z M3 10h1v1h-1Z M1 11h1v1h-1Z M2 11h1v1h-1Z M0 12h1v1h-1Z M1 12h1v1h-1Z M0 13h1v1h-1Z" /></svg></a>
+      </div>
+
+      <p>
+        I'm <strong>Amogh Upasani</strong>, a first-year robotics student in
+        India. I like building software, tinkering with Linux, and
+        understanding how things work under the hood.
+      </p>
+      <p>
+        This site is my corner of the internet: a place to write things down,
+        show what I'm making, and keep track of what I'm learning. Nothing
+        polished, everything honest.
+      </p>
+
+      <dl class="facts-list">
+        <div class="fact"><dt>Currently</dt><dd>first-year robotics student, waiting to be confused</dd></div>
+        <div class="fact"><dt>Building</dt><dd>this website, small tools, things that break</dd></div>
+        <div class="fact"><dt>Languages</dt><dd>python, batch, bash and Go</dd></div>
+        <div class="fact"><dt>OS</dt><dd>Windows, WSL, Arch Linux (btw)</dd></div>
+        <div class="fact"><dt>Editor</dt><dd>vscode + nvim</dd></div>
+        <div class="fact"><dt>Interests</dt><dd>linux, open source, local-first tools, AI, ML, cybersecurity</dd></div>
+        <div class="fact"><dt>Find me</dt><dd><a href={gh.user.html_url} target="_blank" rel="noopener">github.com/amoghu1s1</a> · discord: <code>eclyon</code></dd></div>
+      </dl>
+    </section>
+  </div>
 </Base>
