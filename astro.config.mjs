@@ -1,26 +1,27 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import { satteri } from '@astrojs/markdown-satteri';
+import sitemap from '@astrojs/sitemap';
 
-// custom shiki themes tuned to the warm-ink palette (dark default, light alt)
-const warmDark = {
-  name: 'warm-ink-dark',
+// custom shiki theme tuned to the fazuh palette (midnight-indigo dark)
+const fazuhDark = {
+  name: 'fazuh-dark',
   type: 'dark',
   colors: {
-    'editor.background': '#1c1712',
-    'editor.foreground': '#f2e2cc',
+    'editor.background': '#0c0d18',
+    'editor.foreground': '#fff3de',
   },
   tokenColors: [
-    { scope: ['comment'], settings: { foreground: '#938064', fontStyle: 'italic' } },
-    { scope: ['keyword', 'storage', 'storage.type', 'storage.modifier'], settings: { foreground: '#c9a277' } },
-    { scope: ['string', 'string.*'], settings: { foreground: '#d8b98c' } },
-    { scope: ['number', 'constant', 'constant.numeric', 'constant.language'], settings: { foreground: '#e0bc94' } },
-    { scope: ['function', 'entity.name.function', 'support.function'], settings: { foreground: '#ebdac6' } },
-    { scope: ['type', 'entity.name.type', 'support.type'], settings: { foreground: '#a98f6d' } },
-    { scope: ['variable', 'identifier', 'entity.name'], settings: { foreground: '#e8d5ba' } },
-    { scope: ['punctuation', 'operator', 'delimiter'], settings: { foreground: '#ab916d' } },
-    { scope: ['meta', 'tag'], settings: { foreground: '#b79476' } },
-    { scope: ['invalid', 'invalid.illegal'], settings: { foreground: '#d08a7a' } },
+    { scope: ['comment'], settings: { foreground: '#b8b9d1', fontStyle: 'italic' } },
+    { scope: ['keyword', 'storage', 'storage.type', 'storage.modifier'], settings: { foreground: '#ffb570' } },
+    { scope: ['string', 'string.*'], settings: { foreground: '#85ded1' } },
+    { scope: ['number', 'constant', 'constant.numeric', 'constant.language'], settings: { foreground: '#ffb570' } },
+    { scope: ['function', 'entity.name.function', 'support.function'], settings: { foreground: '#fff3de' } },
+    { scope: ['type', 'entity.name.type', 'support.type'], settings: { foreground: '#85ded1' } },
+    { scope: ['variable', 'identifier', 'entity.name'], settings: { foreground: '#fff3de' } },
+    { scope: ['punctuation', 'operator', 'delimiter'], settings: { foreground: '#b8b9d1' } },
+    { scope: ['meta', 'tag', 'entity.name.tag'], settings: { foreground: '#ffb570' } },
+    { scope: ['invalid', 'invalid.illegal'], settings: { foreground: '#ff9e8a' } },
   ],
 };
 
@@ -71,6 +72,7 @@ export default defineConfig({
   build: {
     inlineStylesheets: 'always',
   },
+  integrations: [sitemap()],
   vite: {
     plugins: [tailwindcss()],
   },
@@ -80,7 +82,7 @@ export default defineConfig({
       hastPlugins: [callouts],
     }),
     shikiConfig: {
-      theme: warmDark,
+      theme: fazuhDark,
       wrap: true,
     },
   },

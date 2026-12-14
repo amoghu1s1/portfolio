@@ -3,11 +3,11 @@
   command = "npm run build"
   publish = "dist"
 
-# fonts are content-hashed by us; cache forever (self-hosted, versioned url)
+# fonts are self-hosted with stable (non-hashed) filenames; cache for a week
 [[headers]]
   for = "/fonts/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=604800"
 
 # astro asset bundles are content-hashed
 [[headers]]
