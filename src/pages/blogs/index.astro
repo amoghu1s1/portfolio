@@ -15,30 +15,34 @@ const blogs = sortByDateDesc(
   ),
 );
 ---
-<Base activeSection="blogs" title="Blogs · AMOGH" description="Essays, technical notes, and things I've learned.">
+<Base activeSection="blogs" title="Blogs · AMOGH" description="Long-form engineering notes and writeups by Amogh Upasani.">
   <div class="subpage-shell">
     <div class="page-head">
       <h1>Blogs</h1>
-      <p class="sub">Notes, deep dives, and writing.</p>
+      <p class="sub">Long-form engineering notes and writeups.</p>
     </div>
-    <ul class="blog-list">
-      {blogs.map((b) => (
-        <li class="blog-row">
-          <span class="blog-date">{formatMonthYear(b.data.date)}</span>
-          <div class="blog-main">
-            <h2 class="blog-title"><a href={`/blogs/${b.id}/`}>{b.data.title}</a></h2>
-            {(b.data.dek ?? b.data.description) && (
-              <p class="blog-dek">{b.data.dek ?? b.data.description}</p>
-            )}
-            <div class="blog-tags">
-              {b.data.tags.map((t) => (
-                <a class="tag" href={`/tags/${slugifyTag(t)}/`}>#{t}</a>
-              ))}
-              <span>{`· ${readingTimeFromMarkdown(b.body)} min read`}</span>
+    {blogs.length > 0 ? (
+      <ul class="blog-list">
+        {blogs.map((b) => (
+          <li class="blog-row">
+            <span class="blog-date">{formatMonthYear(b.data.date)}</span>
+            <div class="blog-main">
+              <h2 class="blog-title"><a href={`/blogs/${b.id}/`}>{b.data.title}</a></h2>
+              {(b.data.dek ?? b.data.description) && (
+                <p class="blog-dek">{b.data.dek ?? b.data.description}</p>
+              )}
+              <div class="blog-tags">
+                {b.data.tags.map((t) => (
+                  <a class="tag" href={`/tags/${slugifyTag(t)}/`}>#{t}</a>
+                ))}
+                <span>{`· ${readingTimeFromMarkdown(b.body)} min read`}</span>
+              </div>
             </div>
-          </div>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p>No posts yet. Writing is in progress. Check back soon.</p>
+    )}
   </div>
 </Base>

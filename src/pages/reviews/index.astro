@@ -11,42 +11,48 @@ const categoryLabels: Record<string, string> = {
   movie: "Movie",
 };
 ---
-<Base activeSection="reviews" title="Reviews · AMOGH" description="Anime, games, and movies I've watched or played.">
+<Base activeSection="reviews" title="Reviews · AMOGH" description="Reviews of anime, games, and films I've actually finished.">
   <div class="subpage-shell">
     <div class="page-head">
       <h1>Reviews</h1>
-      <p class="sub">Anime, games, and movies I've watched or played.</p>
+      <p class="sub">Reviews of anime, games, and films I've actually finished.</p>
     </div>
-    <div class="reviews-filters">
-      <button type="button" class="reviews-filter active" data-filter="all" aria-pressed="true">All</button>
-      <button type="button" class="reviews-filter" data-filter="anime" aria-pressed="false">Anime</button>
-      <button type="button" class="reviews-filter" data-filter="game" aria-pressed="false">Game</button>
-      <button type="button" class="reviews-filter" data-filter="movie" aria-pressed="false">Movie</button>
-    </div>
-    <div class="reviews-grid">
-      {reviews.map((r) => {
-        const meta = [r.data.creator, r.data.year].filter(Boolean).join(' · ');
-        const hasBody = (r.body ?? '').trim().length > 0;
-        const categoryLabel = categoryLabels[r.data.category] ?? r.data.category;
-        return (
-          <article class="review-card" data-category={r.data.category}>
-            {r.data.cover && (
-              <div class="review-banner">
-                <img src={r.data.cover} alt={`${r.data.title} banner`} loading="lazy" />
-              </div>
-            )}
-            <div class="review-body">
-              <div class="review-top"><span class="review-cat">{categoryLabel}{r.data.genre ? ` · ${r.data.genre}` : ''}{r.data.favorite ? ' ★' : ''}</span><span class="review-score">{r.data.rating}/10</span></div>
-              <h2 class="review-title">
-                {hasBody ? <a href={`/reviews/${r.id}/`}>{r.data.title}</a> : r.data.title}
-              </h2>
-              {meta && <p class="review-meta">{meta}</p>}
-              {r.data.note && <p class="review-note">{r.data.note}</p>}
-            </div>
-          </article>
-        );
-      })}
-    </div>
+    {reviews.length > 0 ? (
+      <>
+        <div class="reviews-filters">
+          <button type="button" class="reviews-filter active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="reviews-filter" data-filter="anime" aria-pressed="false">Anime</button>
+          <button type="button" class="reviews-filter" data-filter="game" aria-pressed="false">Game</button>
+          <button type="button" class="reviews-filter" data-filter="movie" aria-pressed="false">Movie</button>
+        </div>
+        <div class="reviews-grid">
+          {reviews.map((r) => {
+            const meta = [r.data.creator, r.data.year].filter(Boolean).join(' · ');
+            const hasBody = (r.body ?? '').trim().length > 0;
+            const categoryLabel = categoryLabels[r.data.category] ?? r.data.category;
+            return (
+              <article class="review-card" data-category={r.data.category}>
+                {r.data.cover && (
+                  <div class="review-banner">
+                    <img src={r.data.cover} alt={`${r.data.title} banner`} loading="lazy" />
+                  </div>
+                )}
+                <div class="review-body">
+                  <div class="review-top"><span class="review-cat">{categoryLabel}{r.data.genre ? ` · ${r.data.genre}` : ''}{r.data.favorite ? ' ★' : ''}</span><span class="review-score">{r.data.rating}/10</span></div>
+                  <h2 class="review-title">
+                    {hasBody ? <a href={`/reviews/${r.id}/`}>{r.data.title}</a> : r.data.title}
+                  </h2>
+                  {meta && <p class="review-meta">{meta}</p>}
+                  {r.data.note && <p class="review-note">{r.data.note}</p>}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </>
+    ) : (
+      <p>No reviews yet. Check back soon.</p>
+    )}
   </div>
   <script is:inline>
     (function () {

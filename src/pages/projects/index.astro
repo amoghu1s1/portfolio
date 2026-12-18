@@ -8,9 +8,9 @@ const curated = [...(await getCollection("projects"))].sort(
   (a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name),
 );
 
-const repos = [...gh.repos].sort(
-  (a, b) => new Date(b.pushed_at).valueOf() - new Date(a.pushed_at).valueOf(),
-);
+const repos = [...gh.repos]
+  .filter((r) => r.name !== "go-webserver")
+  .sort((a, b) => new Date(b.pushed_at).valueOf() - new Date(a.pushed_at).valueOf());
 
 const curatedRepoUrls = new Set(
   curated.map((p) => p.data.repo).filter((u): u is string => Boolean(u)),
@@ -33,12 +33,12 @@ function cleanDashes(text: string): string {
 <Base
   activeSection="projects"
   title="Projects · AMOGH"
-  description="Curated builds and public repositories by Amogh Upasani: Linux tools, web services, and experiments synced from GitHub."
+  description="AI tools, embedded hardware, and software projects by Amogh Upasani, plus public repositories synced from GitHub."
 >
   <div class="subpage-shell">
     <div class="page-head">
       <h1>Projects</h1>
-      <p class="sub">Curated builds and public repositories synced from GitHub.</p>
+      <p class="sub">AI, embedded, and software projects alongside public repositories synced from GitHub.</p>
     </div>
 
     <section aria-labelledby="curated-title">
