@@ -1,4 +1,4 @@
-# amoghu1s1.dev
+# [amoghu1s1.netlify.app](https://amoghu1s1.netlify.app/#home)
 
 Personal portfolio, engineering blog, and media review archive for **Amogh Upasani**, built with Astro 7 and Tailwind CSS 4. Live at [amoghu1s1.netlify.app](https://amoghu1s1.netlify.app).
 
